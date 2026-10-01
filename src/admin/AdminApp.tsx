@@ -255,30 +255,80 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 /* Pré-visualização ao vivo — o site real, em contexto partilhado        */
 /* ------------------------------------------------------------------ */
 function LivePreview({ onClose }: { onClose: () => void }) {
+  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [refreshKey, setRefreshKey] = useState(0);
+
   return (
     <motion.aside
       initial={{ width: 0, opacity: 0 }}
-      animate={{ width: "min(46vw, 620px)", opacity: 1 }}
+      animate={{ width: device === "desktop" ? "min(52vw, 720px)" : "420px", opacity: 1 }}
       exit={{ width: 0, opacity: 0 }}
-      transition={{ type: "spring", stiffness: 260, damping: 32 }}
-      className="relative hidden shrink-0 overflow-hidden border-l border-zinc-200 bg-zinc-100 xl:block"
+      transition={{ type: "spring", stiffness: 280, damping: 32 }}
+      className="relative hidden shrink-0 overflow-hidden border-l border-zinc-200 bg-zinc-900 xl:flex xl:flex-col"
     >
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-2.5">
-        <span className="text-[12px] font-medium uppercase tracking-[0.1em] text-zinc-500">
-          Pré-visualização ao vivo
-        </span>
-        <Btn variant="ghost" size="sm" onClick={onClose} aria-label="Fechar pré-visualização">
-          <X size={15} />
-        </Btn>
-      </header>
-      <div className="h-[calc(100%-45px)] overflow-y-auto overscroll-contain">
-        <div
-          className="origin-top-left pointer-events-none select-none"
-          style={{ width: "200%", transform: "scale(0.5)", height: "200%" }}
-          aria-hidden
-        >
-          <Home />
+      <header className="flex items-center justify-between border-b border-zinc-800 bg-zinc-950 px-4 py-2.5 text-white">
+        <div className="flex items-center gap-2">
+          <span className="text-[12px] font-medium uppercase tracking-[0.1em] text-zinc-400">
+            Pré-visualização
+          </span>
+          <div className="flex items-center rounded-lg bg-zinc-800 p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setDevice("desktop")}
+              className={cn(
+                "rounded px-2 py-0.5 transition-colors",
+                device === "desktop" ? "bg-zinc-700 font-semibold text-white" : "text-zinc-400 hover:text-white"
+              )}
+            >
+              💻 Desktop
+            </button>
+            <button
+              type="button"
+              onClick={() => setDevice("mobile")}
+              className={cn(
+                "rounded px-2 py-0.5 transition-colors",
+                device === "mobile" ? "bg-zinc-700 font-semibold text-white" : "text-zinc-400 hover:text-white"
+              )}
+            >
+              📱 Mobile
+            </button>
+          </div>
         </div>
+        <div className="flex items-center gap-2">
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={() => setRefreshKey((k) => k + 1)}
+            className="text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            title="Recarregar pré-visualização"
+          >
+            🔄
+          </Btn>
+          <a
+            href="https://cheltonmahoze.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[12px] text-zinc-400 hover:text-white"
+          >
+            Abrir ao vivo ↗
+          </a>
+          <Btn variant="ghost" size="sm" onClick={onClose} className="text-zinc-300 hover:bg-zinc-800 hover:text-white" aria-label="Fechar pré-visualização">
+            <X size={15} />
+          </Btn>
+        </div>
+      </header>
+      <div key={refreshKey} className="flex flex-1 items-center justify-center overflow-y-auto p-4 bg-zinc-900">
+        {device === "mobile" ? (
+          <div className="relative h-[680px] w-[375px] overflow-hidden rounded-[40px] border-[10px] border-zinc-800 bg-white shadow-2xl">
+            <div className="h-full overflow-y-auto overscroll-contain">
+              <Home />
+            </div>
+          </div>
+        ) : (
+          <div className="h-full w-full overflow-y-auto overscroll-contain rounded-xl bg-white shadow-xl">
+            <Home />
+          </div>
+        )}
       </div>
     </motion.aside>
   );
@@ -287,7 +337,7 @@ function LivePreview({ onClose }: { onClose: () => void }) {
 /* ------------------------------------------------------------------ */
 /* Header do Admin com Botão Real de Salvar                           */
 /* ------------------------------------------------------------------ */
-function AdminHeaderBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+function AdminHeaderBar({ onOpenMenu, onTogglePreview }: { onOpenMenu: () => void; onTogglePreview: () => void }) {
   const { hasUnsavedChanges, isSaving, saveToBackend } = useCms();
   const [justSaved, setJustSaved] = useState(false);
 
@@ -295,7 +345,7 @@ function AdminHeaderBar({ onOpenMenu }: { onOpenMenu: () => void }) {
     const ok = await saveToBackend();
     if (ok) {
       setJustSaved(true);
-      setTimeout(() => setJustSaved(false), 3500);
+      setTimeout(() => setJustSaved(false), 4000);
     }
   };
 
@@ -317,12 +367,31 @@ function AdminHeaderBar({ onOpenMenu }: { onOpenMenu: () => void }) {
           <Menu size={18} />
         </Btn>
         <div className="flex items-center gap-2">
-          <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[13px] font-semibold text-zinc-800">Backend Real Conectado</span>
+          <span className={cn("flex h-2.5 w-2.5 rounded-full", hasUnsavedChanges ? "bg-amber-500 animate-pulse" : "bg-emerald-500")} />
+          <span className="text-[13px] font-semibold text-zinc-800">
+            {hasUnsavedChanges ? "Alterações Pendentes" : "Sincronizado & Ativo"}
+          </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <a
+          href="https://cheltonmahoze.vercel.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[12.5px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 sm:inline-flex"
+        >
+          <span>cheltonmahoze.vercel.app</span> ↗
+        </a>
+
+        <button
+          type="button"
+          onClick={onTogglePreview}
+          className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12.5px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 xl:inline-flex"
+        >
+          <Compass size={14} /> Preview
+        </button>
+
         <button
           type="button"
           onClick={handleSave}
@@ -330,7 +399,7 @@ function AdminHeaderBar({ onOpenMenu }: { onOpenMenu: () => void }) {
           className={cn(
             "flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold transition-all shadow-sm active:scale-95",
             hasUnsavedChanges
-              ? "bg-emerald-600 text-white hover:bg-emerald-500 ring-2 ring-emerald-500/30 animate-pulse"
+              ? "bg-blue-600 text-white hover:bg-blue-500 ring-2 ring-blue-500/30 animate-pulse"
               : justSaved
               ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
               : "bg-zinc-900 text-white hover:bg-zinc-800"
@@ -339,22 +408,22 @@ function AdminHeaderBar({ onOpenMenu }: { onOpenMenu: () => void }) {
           {isSaving ? (
             <>
               <Loader2 size={15} className="animate-spin" />
-              <span>A Salvar no Backend...</span>
+              <span>Publicando na Vercel...</span>
             </>
           ) : justSaved ? (
             <>
               <Check size={15} className="text-emerald-700" />
-              <span>Salvo no Backend Real!</span>
+              <span>Publicado na Vercel!</span>
             </>
           ) : hasUnsavedChanges ? (
             <>
               <Save size={15} />
-              <span>Salvar Alterações (Ctrl+S)</span>
+              <span>Publicar Alterações (Ctrl+S)</span>
             </>
           ) : (
             <>
               <Check size={15} className="text-emerald-400" />
-              <span>Salvar Alterações</span>
+              <span>Publicar no Site</span>
             </>
           )}
         </button>
@@ -373,7 +442,7 @@ function Shell() {
   const location = useLocation();
 
   useEffect(() => {
-    document.title = "Painel — Chelton Mahoze";
+    document.title = "Painel CMS — Chelton Mahoze";
     setReady(true);
   }, [setReady]);
 
@@ -409,7 +478,7 @@ function Shell() {
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminHeaderBar onOpenMenu={() => setMenu(true)} />
+        <AdminHeaderBar onOpenMenu={() => setMenu(true)} onTogglePreview={() => setPreview((p) => !p)} />
 
         <div className="flex min-h-0 flex-1">
           <main className="min-w-0 flex-1 overflow-y-auto">

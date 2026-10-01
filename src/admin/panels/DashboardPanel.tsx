@@ -110,20 +110,58 @@ export function DashboardPanel() {
             Bem-vindo de volta, {content.site.name.split(" ")[0]}.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => patchSite({ status: online ? "maintenance" : "online" })}
-          className={cn(
-            "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-medium transition-colors",
-            online
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-              : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
-          )}
-        >
-          <Circle size={8} className={cn("fill-current", online ? "text-emerald-500" : "text-amber-500")} />
-          {online ? "Site online" : "Em manutenção"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="https://cheltonmahoze.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-[13px] font-medium text-zinc-800 hover:bg-zinc-50 shadow-xs"
+          >
+            <span>Ver Site Ao Vivo</span> <ArrowUpRight size={14} />
+          </a>
+          <button
+            type="button"
+            onClick={() => patchSite({ status: online ? "maintenance" : "online" })}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-medium transition-colors",
+              online
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
+            )}
+          >
+            <Circle size={8} className={cn("fill-current", online ? "text-emerald-500" : "text-amber-500")} />
+            {online ? "Site online" : "Em manutenção"}
+          </button>
+        </div>
       </header>
+
+      {/* Ações Rápidas de Alta Performance */}
+      <div className="mb-6 flex flex-wrap gap-2.5 rounded-xl border border-zinc-200 bg-white p-3 shadow-xs">
+        <Link
+          to={`${ADMIN_BASE_PATH}/projects`}
+          className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3.5 py-2 text-[13px] font-medium text-white transition-transform active:scale-95 hover:bg-zinc-800"
+        >
+          <span>+ Criar Novo Projeto</span>
+        </Link>
+        <Link
+          to={`${ADMIN_BASE_PATH}/pricing`}
+          className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-[13px] font-medium text-zinc-800 transition-colors hover:bg-zinc-100"
+        >
+          <span>💰 Gerir Preços & Pacotes</span>
+        </Link>
+        <Link
+          to={`${ADMIN_BASE_PATH}/leads`}
+          className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-[13px] font-medium text-zinc-800 transition-colors hover:bg-zinc-100"
+        >
+          <span>📩 Contactos ({newLeads} novos)</span>
+        </Link>
+        <Link
+          to={`${ADMIN_BASE_PATH}/settings`}
+          className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-[13px] font-medium text-zinc-800 transition-colors hover:bg-zinc-100"
+        >
+          <span>⚙️ Definições & Telegram</span>
+        </Link>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Visualizações" value={stats.views} sub="desde sempre" accent />
