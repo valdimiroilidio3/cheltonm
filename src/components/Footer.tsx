@@ -1,13 +1,12 @@
-import { type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCms, useSite } from "@/admin/store";
 import { useApp } from "@/lib/app-context";
 import { LiveClock } from "./LiveClock";
 import { CopyEmailButton } from "./Toast";
+import { DrawLineText } from "@/components/ui/draw-line-text";
 
-import { TextScanner } from "@/components/ui/animated-text-10";
-
-/** Giant name using TextScanner laser animation with universal mobile compatibility */
+/** Giant name using GSAP DrawLineText SVG stroke animation */
 function GiantName() {
   const { content } = useCms();
   const site = content.site;
@@ -15,23 +14,39 @@ function GiantName() {
   const footerFont = content.design.fontGiantFooterFamily || content.design.fontHeading;
   const textToDisplay = (site.giantFooterText || site.name).toUpperCase();
 
+  const [fontSize, setFontSize] = useState(80);
+
+  useEffect(() => {
+    const updateSize = () => {
+      const w = window.innerWidth;
+      let base = 100;
+      if (w < 480) base = 32;
+      else if (w < 768) base = 52;
+      else if (w < 1024) base = 76;
+      setFontSize(Math.round(base * footerScale));
+    };
+    updateSize();
+    window.addEventListener("resize", updateSize);
+    return () => window.removeEventListener("resize", updateSize);
+  }, [footerScale]);
+
   return (
-    <div className="relative mt-16 overflow-hidden md:mt-24 py-6 flex justify-center items-center w-full">
-      <div
+    <div className="relative mt-12 overflow-visible md:mt-20 py-4 flex justify-center items-center w-full min-h-[100px]">
+      <DrawLineText
+        key={fontSize}
+        text={textToDisplay}
+        color="#1F3BFF"
+        fontSize={fontSize}
+        strokeWidth={fontSize > 60 ? 2 : 1.5}
+        letterSpacing={fontSize > 60 ? 5 : 2}
+        wordSpacing={fontSize > 60 ? 22 : 10}
+        afterFill={true}
+        oneByOne={true}
+        className="display font-black tracking-[-0.04em] uppercase"
         style={{
-          fontSize: `calc(clamp(32px, 9vw, 168px) * ${footerScale})`,
           fontFamily: footerFont ? `'${footerFont}', sans-serif` : undefined,
         }}
-        className="display flex select-none justify-center items-center leading-[0.85] tracking-[-0.06em] w-full text-center overflow-visible"
-      >
-        <TextScanner
-          text={textToDisplay}
-          className="w-full text-center display font-black tracking-[-0.04em] uppercase"
-          inkColor="#1F3BFF"
-          accentColor="#0066FF"
-          duration={2.4}
-        />
-      </div>
+      />
     </div>
   );
 }
