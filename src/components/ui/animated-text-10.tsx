@@ -28,36 +28,38 @@ export function TextScanner({
     <motion.span
       className={baseClass}
       style={{
-        backgroundImage: `linear-gradient(90deg, rgba(31,59,255,0.3) 0%, rgba(31,59,255,0.35) 35%, ${ink} 50%, rgba(31,59,255,0.35) 65%, rgba(31,59,255,0.3) 100%)`,
-        backgroundSize: "220% 100%",
+        backgroundImage: `linear-gradient(90deg, rgba(31,59,255,0.25) 0%, rgba(31,59,255,0.45) 35%, ${ink} 50%, rgba(31,59,255,0.45) 65%, rgba(31,59,255,0.25) 100%)`,
+        backgroundSize: "200% 100%",
         WebkitBackgroundClip: "text",
         backgroundClip: "text",
         WebkitTextFillColor: "transparent",
         color: "transparent",
       }}
-      animate={{ backgroundPosition: ["100% 0", "0% 0"] }}
+      animate={{ backgroundPosition: ["100% 0", "0% 0", "100% 0"] }}
       transition={{
-        duration,
+        duration: duration * 2,
         ease: "easeInOut",
         repeat: Infinity,
-        repeatType: "reverse",
       }}
     >
       {text}
-      {/* Laser scanner vertical bar sweeping 0% -> 100% -> 0% continuously */}
+      {/* Laser scanner vertical bar sweeping 0% -> 100% -> 0% continuously in a smooth infinite loop */}
       <motion.span
         aria-hidden
-        className="pointer-events-none absolute -top-4 -bottom-4 w-2 md:w-3 z-30 rounded-full"
+        className="pointer-events-none absolute -top-4 -bottom-4 w-1.5 md:w-2.5 z-30 rounded-full"
         style={{
-          background: accent,
+          background: `linear-gradient(180deg, transparent 0%, ${accent} 15%, #FFFFFF 50%, ${accent} 85%, transparent 100%)`,
           boxShadow: `0 0 14px ${accent}, 0 0 32px ${accent}, 0 0 55px ${accent}, 0 0 80px #1F3BFF`,
         }}
-        animate={{ left: ["0%", "100%"], x: ["0%", "-100%"] }}
+        animate={{
+          left: ["0%", "100%", "0%"],
+          translateX: ["0%", "-100%", "0%"],
+          opacity: [0.85, 1, 0.85],
+        }}
         transition={{
-          duration,
+          duration: duration * 2,
           ease: "easeInOut",
           repeat: Infinity,
-          repeatType: "reverse",
         }}
       />
     </motion.span>
