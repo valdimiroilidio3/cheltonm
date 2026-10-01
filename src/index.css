@@ -1,0 +1,430 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ */
+/* Design tokens                                                        */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-bg: #f5f5f2;
+  --color-fg: #111111;
+  /* #6f6f6f dá 4.6:1 sobre #F5F5F2 (WCAG AA para texto normal); #777 dava 4.0:1 */
+  --color-muted: #6f6f6f;
+  --color-line: rgba(0, 0, 0, 0.1);
+  --color-accent: #1f3bff;
+
+  --font-sans:
+    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                 */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: auto;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: calc(16px * var(--font-scale-global, 1));
+    line-height: 1.5;
+    overflow-x: clip;
+    font-feature-settings: "ss01", "cv11", "calt";
+  }
+
+  ::selection {
+    background: var(--color-fg);
+    color: var(--color-bg);
+  }
+
+  :focus {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  img,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* Native cursor hidden only when the custom cursor is mounted (desktop). */
+html.has-cursor,
+html.has-cursor *:not(input):not(textarea):not(select) {
+  cursor: none !important;
+}
+
+html.has-cursor input,
+html.has-cursor textarea,
+html.has-cursor select {
+  cursor: text !important;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ */
+/* Typography — optical sizing                                          */
+/* ------------------------------------------------------------------ */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: calc(11px * var(--font-scale-global, 1));
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+@utility display {
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+@utility display-md {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+@utility headline {
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+@utility body-lg {
+  font-size: calc(clamp(17px, 1.3vw, 21px) * var(--font-scale-global, 1));
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+}
+
+/* Hero scale detalhada */
+@utility text-hero-greeting {
+  font-size: calc(11px * var(--font-scale-hero-greeting, 1));
+}
+
+@utility text-hero {
+  font-size: calc(clamp(64px, 11vw, 180px) * var(--font-scale-hero-headline, 1));
+}
+
+@utility text-hero-sub {
+  font-size: calc(clamp(17px, 1.3vw, 21px) * var(--font-scale-hero-sub, 1));
+}
+
+@utility text-hero-meta {
+  font-size: calc(11px * var(--font-scale-hero-meta, 1));
+}
+
+@utility text-hero-scroll {
+  font-size: calc(11px * var(--font-scale-hero-scroll, 1));
+}
+
+@utility text-huge {
+  font-size: calc(clamp(44px, 7.5vw, 124px) * var(--font-scale-global, 1));
+}
+
+@utility text-big {
+  font-size: calc(clamp(34px, 4.6vw, 76px) * var(--font-scale-global, 1));
+}
+
+/* Container rhythm */
+@utility gutter {
+  padding-left: clamp(20px, 4vw, 64px);
+  padding-right: clamp(20px, 4vw, 64px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Materials                                                            */
+/* ------------------------------------------------------------------ */
+.glass {
+  background: rgba(245, 245, 242, 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 8px 30px -18px rgba(0, 0, 0, 0.25);
+}
+
+.glass-dark {
+  background: rgba(20, 20, 20, 0.38);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 8px 30px -18px rgba(0, 0, 0, 0.5);
+}
+
+.hairline {
+  border-color: var(--color-line);
+}
+
+/* Film grain – tiny SVG turbulence, no network request */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Link underline that draws in */
+.u-line {
+  position: relative;
+}
+.u-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.5s var(--ease-expo);
+}
+.u-line:hover::after,
+.u-line:focus-visible::after,
+.u-line-active::after,
+.group:hover .u-line::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* ------------------------------------------------------------------ */
+/* Accessibility preferences                                            */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(245, 245, 242, 0.97);
+  }
+  .glass-dark {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(17, 17, 17, 0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .u-line::after {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion layer v3 — letters, outlines, sweeps, loops                    */
+/* ------------------------------------------------------------------ */
+.char {
+  display: inline-block;
+  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lift-chars .char {
+    transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), color 0.35s ease;
+  }
+  .lift-chars .char:hover {
+    transform: translateY(-0.09em) rotate(-2deg);
+    color: var(--color-accent);
+  }
+}
+
+.text-outline {
+  -webkit-text-stroke: 1px currentColor;
+  -webkit-text-fill-color: transparent;
+  transition: -webkit-text-fill-color 0.5s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .text-outline-fill:hover {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* Row that fills from the bottom on hover */
+.sweep-row {
+  position: relative;
+  isolation: isolate;
+}
+.sweep-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-fg);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.45s var(--ease-expo);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sweep-row:hover::before {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+}
+
+@keyframes spin360 {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin-slow {
+  animation: spin360 18s linear infinite;
+}
+.spin-rev {
+  animation: spin360 26s linear infinite reverse;
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.orbit {
+  animation: orbit 9s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes bounce-soft {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  45% {
+    transform: translateY(58px) scaleX(1.08) scaleY(0.92);
+  }
+  50% {
+    transform: translateY(60px) scaleX(1.18) scaleY(0.82);
+  }
+  55% {
+    transform: translateY(58px) scaleX(1.08) scaleY(0.92);
+  }
+}
+.bounce-soft {
+  animation: bounce-soft 1.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+.breathe {
+  animation: breathe 2.6s ease-out infinite;
+}
+
+@keyframes lines-reduce {
+  0%,
+  15% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  55%,
+  70% {
+    transform: scaleX(0.35);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+.lines-reduce > span {
+  animation: lines-reduce 4.2s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+  transform-origin: left;
+}
+.lines-reduce > span:nth-child(2) { animation-delay: 0.12s; }
+.lines-reduce > span:nth-child(3) { animation-delay: 0.24s; }
+.lines-reduce > span:nth-child(4) { animation-delay: 0.36s; }
+.lines-reduce > span:nth-child(5) { animation-delay: 0.48s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin-slow,
+  .spin-rev,
+  .orbit,
+  .bounce-soft,
+  .breathe,
+  .lines-reduce > span {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tokens controlados pelo CMS                                          */
+/* ------------------------------------------------------------------ */
+:root {
+  --cms-radius: 6px;
+}
+
+/* Interruptor global de animações (Design system → Movimento) */
+html.no-motion *,
+html.no-motion *::before,
+html.no-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+html.no-grain .grain::after,
+html.no-grain .grain {
+  --grain-off: 1;
+}
+html.no-grain .grain::after {
+  display: none;
+}

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /adminchelton
+Disallow: /api/
+
+Sitemap: https://cheltonmahoze.vercel.app/sitemap.xml
