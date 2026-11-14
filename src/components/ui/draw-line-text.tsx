@@ -88,7 +88,7 @@ export const DrawLineText = ({
       // Step 3: Hold filled state, then reset for next loop iteration
       tl.to(textChildren, {
         fillOpacity: 0,
-        strokeDashoffset: (index, target: SVGTextElement) => {
+        strokeDashoffset: (_index, target: SVGTextElement) => {
           return target.getComputedTextLength() * 8;
         },
         duration: 0.9,

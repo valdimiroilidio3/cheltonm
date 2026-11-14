@@ -7,7 +7,7 @@
   --color-bg: #f5f5f2;
   --color-fg: #111111;
   /* #6f6f6f dá 4.6:1 sobre #F5F5F2 (WCAG AA para texto normal); #777 dava 4.0:1 */
-  --color-muted: #6f6f6f;
+  --color-muted: #666666;
   --color-line: rgba(0, 0, 0, 0.1);
   --color-accent: #1f3bff;
 
@@ -16,6 +16,9 @@
     "Helvetica Neue", Arial, sans-serif;
   --font-mono:
     "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif:
+    "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino,
+    Georgia, serif;
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-quart: cubic-bezier(0.76, 0, 0.24, 1);
@@ -125,6 +128,24 @@ html.lenis body {
   letter-spacing: -0.035em;
   line-height: 0.98;
   text-wrap: balance;
+}
+
+/* Editorial serif — used as an accent, never as the main voice */
+@utility serif-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: -0.025em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+@utility serif-italic {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.015em;
+  line-height: 1;
 }
 
 @utility headline {

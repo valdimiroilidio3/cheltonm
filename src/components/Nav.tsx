@@ -6,11 +6,13 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSite } from "@/admin/store";
 import { useApp } from "@/lib/app-context";
 import { CopyEmailButton } from "@/components/Toast";
+import { StartProjectDialog } from "@/components/StartProjectDialog";
 import { easeExpo, springs } from "@/lib/motion";
 import { cn } from "@/utils/cn";
 
@@ -21,10 +23,27 @@ export function Nav() {
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [dialog, setDialog] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const lastY = useRef(0);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreMenuFocus = useRef(false);
+
+  /* The mobile menu closes when its CTA opens the proposal dialog, taking the
+     focused button with it — hand focus back to the hamburger on close. */
+  const openProject = (fromMenu = false) => {
+    restoreMenuFocus.current = fromMenu;
+    setDialog(true);
+  };
+
+  const closeProject = () => {
+    setDialog(false);
+    if (!restoreMenuFocus.current) return;
+    restoreMenuFocus.current = false;
+    window.setTimeout(() => menuButtonRef.current?.focus({ preventScroll: true }), 0);
+  };
 
   const { scrollY } = useScroll();
   const scale = useSpring(useTransform(scrollY, [0, 320], [1, 0.94]), {
@@ -160,11 +179,11 @@ export function Nav() {
             <span className="text-[15px] font-medium tracking-[-0.02em]">
               {site.name}
             </span>
-            <span className="eyebrow hidden opacity-55 sm:inline">{site.role}</span>
+            <span className="eyebrow hidden opacity-70 sm:inline">{site.role}</span>
           </Link>
 
           <ul className="hidden items-center gap-0.5 md:flex">
-            {site.nav.map((item) => (
+            {site.nav.map((item, i) => (
               <li key={item.id}>
                 <a
                   href={`/#${item.id}`}
@@ -172,7 +191,7 @@ export function Nav() {
                   data-cursor="link"
                   aria-current={active === item.id ? "location" : undefined}
                   className={cn(
-                    "relative inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px] font-medium tracking-[-0.01em] transition-colors duration-300",
+                    "group relative inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-[14px] font-medium tracking-[-0.01em] transition-colors duration-300",
                     dark ? "hover:bg-white/10" : "hover:bg-black/[0.06]",
                   )}
                 >
@@ -184,34 +203,60 @@ export function Nav() {
                       transition={{ type: "spring", stiffness: 380, damping: 34, mass: 0.8 }}
                     />
                   )}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "eyebrow text-[9px] tabular-nums transition-opacity duration-300",
+                      active === item.id ? "opacity-75" : "opacity-65 group-hover:opacity-85",
+                    )}
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   {item.label}
                 </a>
               </li>
             ))}
           </ul>
 
-          <button
-            type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-full md:hidden"
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            aria-label={open ? "Fechar menu" : "Abrir menu"}
-            onClick={() => setOpen((o) => !o)}
-            data-cursor="link"
-          >
-            <span className="relative block h-3 w-5">
-              <motion.span
-                className="absolute left-0 top-0 block h-px w-5 bg-current"
-                animate={open ? { y: 5.5, rotate: 45 } : { y: 0, rotate: 0 }}
-                transition={springs.snappy}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => openProject()}
+              data-cursor="cta"
+              className="group hidden min-h-[44px] items-center gap-2 rounded-full bg-accent px-5 text-[13.5px] font-medium text-white transition-colors duration-300 hover:bg-[#1630d6] md:inline-flex"
+            >
+              Iniciar projeto
+              <ArrowUpRight
+                size={14}
+                strokeWidth={2}
+                className="transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
               />
-              <motion.span
-                className="absolute bottom-0 left-0 block h-px w-5 bg-current"
-                animate={open ? { y: -5.5, rotate: -45 } : { y: 0, rotate: 0 }}
-                transition={springs.snappy}
-              />
-            </span>
-          </button>
+            </button>
+
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="flex h-11 w-11 items-center justify-center rounded-full md:hidden"
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              aria-label={open ? "Fechar menu" : "Abrir menu"}
+              onClick={() => setOpen((o) => !o)}
+              data-cursor="link"
+            >
+              <span className="relative block h-3 w-5">
+                <motion.span
+                  className="absolute left-0 top-0 block h-px w-5 bg-current"
+                  animate={open ? { y: 5.5, rotate: 45 } : { y: 0, rotate: 0 }}
+                  transition={springs.snappy}
+                />
+                <motion.span
+                  className="absolute bottom-0 left-0 block h-px w-5 bg-current"
+                  animate={open ? { y: -5.5, rotate: -45 } : { y: 0, rotate: 0 }}
+                  transition={springs.snappy}
+                />
+              </span>
+            </button>
+          </div>
         </motion.nav>
       </motion.header>
 
@@ -241,9 +286,12 @@ export function Nav() {
                     <a
                       href={`/#${item.id}`}
                       onClick={goTo(item.id)}
-                      className="display flex min-h-[64px] items-center border-b border-white/10 text-[15vw] leading-none"
+                      className="group flex min-h-[64px] items-baseline gap-4 border-b border-white/10 py-2"
                     >
-                      {item.label}
+                      <span className="eyebrow w-7 shrink-0 text-white/35">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="display text-[13.5vw] leading-none">{item.label}</span>
                     </a>
                   </motion.li>
                 ))}
@@ -257,6 +305,19 @@ export function Nav() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.5, delay: 0.3 }}
             >
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  openProject(true);
+                }}
+                data-cursor="cta"
+                className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-full bg-accent px-6 text-[15px] font-medium text-white"
+              >
+                Iniciar um projeto
+                <ArrowUpRight size={18} strokeWidth={1.75} />
+              </button>
+
               <div className="flex flex-wrap gap-x-6 gap-y-3">
                 {site.socials.map((s) => (
                   <a
@@ -284,6 +345,8 @@ export function Nav() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <StartProjectDialog open={dialog} onClose={closeProject} />
     </>
   );
 }

@@ -116,7 +116,7 @@ export function CurrencySelector({ className }: { className?: string }) {
   const { currency, setCurrency } = useCurrency();
 
   return (
-    <div className={`inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 p-1 text-[12px] font-medium backdrop-blur-md ${className || ""}`}>
+    <div className={`inline-flex max-w-full items-center gap-1 rounded-full border border-fg/10 bg-fg/[0.04] p-1 text-[12px] font-medium backdrop-blur-md ${className || ""}`}>
       {(Object.keys(CURRENCIES) as CurrencyCode[]).map((c) => {
         const active = currency === c;
         return (
@@ -124,13 +124,14 @@ export function CurrencySelector({ className }: { className?: string }) {
             key={c}
             type="button"
             onClick={() => setCurrency(c)}
-            className={`rounded-full px-2.5 py-1 transition-all duration-200 ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 transition-all duration-200 sm:px-2.5 ${
               active
-                ? "bg-white text-zinc-950 shadow-sm font-semibold"
-                : "text-zinc-400 hover:text-white"
+                ? "bg-fg text-bg shadow-sm font-semibold"
+                : "text-muted hover:text-fg"
             }`}
           >
-            {c} ({CURRENCIES[c].symbol})
+            {c}
+            <span className="hidden sm:inline"> ({CURRENCIES[c].symbol})</span>
           </button>
         );
       })}

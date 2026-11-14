@@ -87,9 +87,9 @@ export function IndustrySelector({ value, onChange, className }: IndustrySelecto
                   setOpen(false);
                   setQuery("");
                 }}
-                className="mb-3 flex w-full items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 p-2.5 text-left text-[13px] font-medium text-blue-400 hover:bg-blue-500/20"
+                className="mb-3 flex w-full items-center gap-2 rounded-xl border border-accent/25 bg-accent/[0.06] p-2.5 text-left text-[13px] font-medium text-accent hover:bg-accent/10"
               >
-                <Sparkles size={14} className="shrink-0 text-blue-400" />
+                <Sparkles size={14} className="shrink-0 text-accent" />
                 <span>Usar &quot;<strong>{query}</strong>&quot; como nicho personalizado</span>
               </button>
             )}
@@ -139,20 +139,20 @@ export function IndustrySelector({ value, onChange, className }: IndustrySelecto
         </div>
       )}
 
-      {/* Sugestão de Recursos do Nicho Selecionado (Fundo branco, título verde, ícones azuis, texto preto intenso) */}
+      {/* Sugestão de Recursos do Nicho Selecionado  */}
       {selected && (
-        <div className="mt-3.5 rounded-2xl border border-zinc-200 bg-white p-4 text-[13px] shadow-md ring-1 ring-zinc-900/5 text-zinc-900">
-          <div className="font-extrabold flex items-center gap-1.5 text-emerald-600 text-[13px] mb-2.5">
-            <Sparkles size={15} className="text-emerald-600 shrink-0" />
+        <div className="mt-3.5 rounded-2xl border border-fg/10 bg-white p-4 text-[13px] shadow-md ring-1 ring-fg/5 text-fg">
+          <div className="font-extrabold flex items-center gap-1.5 text-accent text-[13px] mb-2.5">
+            <Sparkles size={15} className="text-accent shrink-0" />
             <span>Recomendado para {selected.name}:</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {selected.suggestedFeatures.map((feat) => (
               <span
                 key={feat}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-1.5 text-[12px] font-bold text-zinc-950 shadow-sm"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-fg/10 bg-fg/[0.03] px-3 py-1.5 text-[12px] font-bold text-fg shadow-sm"
               >
-                <Check size={14} className="text-blue-600 shrink-0" strokeWidth={3} />
+                <Check size={14} className="text-accent shrink-0" strokeWidth={3} />
                 <span>{feat}</span>
               </span>
             ))}

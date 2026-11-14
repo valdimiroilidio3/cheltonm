@@ -122,14 +122,14 @@ export function Contact() {
               <LiveClock className="eyebrow text-white/50" />
             </div>
 
-            <h2 id="contact-title" className="mt-14 md:mt-24">
-              <Chars as="span" text={site.contact.headline[0]} stagger={0.03} className="display block text-hero" lift />
+            <h2 id="contact-title" className="text-hero mt-14 md:mt-24">
+              <Chars as="span" text={site.contact.headline[0]} stagger={0.03} className="display block text-white/45" lift />
               <Chars
                 as="span"
                 text={site.contact.headline[1]}
                 stagger={0.022}
                 delay={0.3}
-                className="display block text-hero text-white/40"
+                className="display block"
               />
             </h2>
 

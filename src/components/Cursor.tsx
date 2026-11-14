@@ -1,5 +1,6 @@
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { cn } from "@/utils/cn";
 import { useFinePointer, usePrefersReducedMotion } from "@/lib/hooks";
 import { springs } from "@/lib/motion";
@@ -21,10 +22,17 @@ const SIZE: Record<CursorState, number> = {
 export function Cursor() {
   const fine = useFinePointer();
   const reduce = usePrefersReducedMotion();
+  const location = useLocation();
   const [state, setState] = useState<CursorState>("default");
   const [visible, setVisible] = useState(false);
   const [pressed, setPressed] = useState(false);
   const visibleRef = useRef(false);
+
+  /* A navegação troca o conteúdo debaixo do ponteiro sem mover o rato:
+     o rótulo "Ver" não pode ficar colado à página seguinte. */
+  useEffect(() => {
+    setState("default");
+  }, [location.pathname]);
 
   const x = useMotionValue(-100);
   const y = useMotionValue(-100);
@@ -99,9 +107,9 @@ export function Cursor() {
           isView
             ? "bg-fg text-bg shadow-2xl ring-2 ring-white/40 font-semibold"
             : state === "cta"
-            ? "bg-emerald-400 text-zinc-950 shadow-lg ring-2 ring-emerald-300/50 font-bold"
+            ? "bg-accent text-white shadow-lg ring-2 ring-accent/35 font-semibold"
             : state === "link"
-            ? "bg-accent/80 backdrop-blur-md text-white ring-2 ring-blue-400/50 shadow-md"
+            ? "bg-accent/85 backdrop-blur-md text-white ring-2 ring-white/30 shadow-md"
             : "bg-white mix-blend-difference shadow-sm",
         )}
         style={{ translate: "-50% -50%" }}

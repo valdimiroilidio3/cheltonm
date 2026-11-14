@@ -26,7 +26,7 @@ export function Process() {
             <Chars as="span" text={site.process.title} stagger={0.02} className="display-md block text-huge" lift />
           </h2>
           <div className="hidden md:col-span-2 md:col-start-11 md:flex md:justify-end" aria-hidden>
-            <span className="relative block h-[1em] w-[2ch] overflow-hidden text-[clamp(64px,7vw,120px)] font-medium leading-none tracking-[-0.05em] text-fg/15">
+            <span className="relative block h-[1em] w-[2ch] overflow-hidden text-[clamp(64px,7vw,120px)] font-medium leading-none tracking-[-0.05em] text-fg/50">
               {steps.map((s, i) => (
                 <motion.span
                   key={s.index}
@@ -72,7 +72,7 @@ export function Process() {
                   <motion.span
                     className={cn(
                       "display-md text-[clamp(30px,4.4vw,68px)] transition-colors duration-300 md:col-span-9",
-                      isOpen ? "text-fg" : "text-fg/40 group-hover:text-fg",
+                      isOpen ? "text-fg" : "text-fg/50 group-hover:text-fg",
                     )}
                     animate={{ x: isOpen ? 12 : 0 }}
                     transition={springs.soft}

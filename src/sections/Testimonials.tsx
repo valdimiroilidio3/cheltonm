@@ -1,8 +1,9 @@
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Quote, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionLabel } from "@/components/ui";
 import { useTestimonials } from "@/admin/store";
+import { cn } from "@/utils/cn";
 
 export function Testimonials() {
   const testimonials = useTestimonials();
@@ -28,60 +29,65 @@ export function Testimonials() {
 
   if (!testimonials || testimonials.length === 0) return null;
 
-  const prev = () => goTo(-1);
-  const next = () => goTo(1);
   const item = testimonials[current];
 
   return (
     <section
       id="testimonials"
       aria-label="Testemunhos de clientes"
-      className="relative scroll-mt-16 py-24 md:py-36 bg-fg/[0.02] border-y border-line/40"
+      className="relative scroll-mt-16 border-y border-line/60 bg-fg/[0.02] py-24 md:py-36"
     >
-      <div className="gutter relative z-10">
+      <div className="gutter">
         <div className="mx-auto max-w-[1400px]">
           <SectionLabel right="(Recomendações)">Depoimentos</SectionLabel>
 
-          <div className="mt-12 md:mt-20">
-            <div className="mx-auto max-w-4xl rounded-3xl border border-line/60 bg-bg/80 p-8 md:p-14 shadow-sm backdrop-blur-md relative overflow-hidden">
-              <div className="absolute top-6 right-6 opacity-10 text-fg">
-                <Quote size={120} />
+          <div className="mt-12 grid gap-10 md:mt-20 md:grid-cols-12 md:gap-8">
+            <div className="flex items-start justify-between md:col-span-3 md:flex-col md:justify-start">
+              <div aria-hidden className="serif-display text-[90px] leading-[0.6] text-accent md:text-[140px]">
+                “
               </div>
-
-              <div className="flex items-center gap-1 text-amber-500 mb-6">
-                {Array.from({ length: item.rating || 5 }).map((_, i) => (
-                  <Star key={i} size={18} fill="currentColor" />
-                ))}
+              <div className="text-right md:mt-10 md:text-left">
+                <div className="flex items-center justify-end gap-1.5 md:justify-start" role="img" aria-label={`Avaliação ${item.rating || 5} de 5`}>
+                  {Array.from({ length: item.rating || 5 }).map((_, i) => (
+                    <span key={i} className="h-1.5 w-1.5 rounded-full bg-accent" />
+                  ))}
+                </div>
+                <span className="eyebrow mt-4 block text-muted">
+                  {String(current + 1).padStart(2, "0")} / {String(testimonials.length).padStart(2, "0")}
+                </span>
               </div>
+            </div>
 
+            <div className="md:col-span-8 md:col-start-5">
               <motion.blockquote
                 key={item.id}
                 aria-live="polite"
                 aria-atomic="true"
                 aria-label={`Testemunho ${current + 1} de ${testimonials.length}`}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                className="text-[18px] md:text-[24px] font-medium leading-relaxed tracking-[-0.015em] text-fg"
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="serif-display text-[clamp(27px,3.5vw,54px)] leading-[1.1] tracking-[-0.02em] text-fg"
               >
-                "{item.quote}"
+                {item.quote}
               </motion.blockquote>
 
-              <div className="mt-8 flex items-center justify-between border-t border-line/40 pt-6">
+              <div className="mt-10 flex flex-col gap-6 border-t hairline pt-6 sm:flex-row sm:items-center sm:justify-between md:mt-14">
                 <div className="flex items-center gap-4">
                   {item.avatar ? (
                     <img
                       src={item.avatar}
                       alt={item.author}
-                      className="h-12 w-12 rounded-full object-cover border border-line"
+                      className="h-11 w-11 rounded-full border border-line object-cover"
+                      loading="lazy"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-fg text-bg font-bold text-[14px]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-fg text-[12px] font-semibold text-bg">
                       {item.author.slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div>
-                    <p className="text-[15px] font-semibold text-fg">{item.author}</p>
+                    <p className="text-[14.5px] font-medium text-fg">{item.author}</p>
                     <p className="text-[13px] text-muted">
                       {item.role} {item.company && `· ${item.company}`}
                     </p>
@@ -89,25 +95,33 @@ export function Testimonials() {
                 </div>
 
                 {testimonials.length > 1 && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
+                    <div className="mr-2 hidden items-center gap-1.5 sm:flex">
+                      {testimonials.map((t, i) => (
+                        <span
+                          key={t.id}
+                          className={cn(
+                            "h-px transition-all duration-500",
+                            i === current ? "w-6 bg-fg" : "w-3 bg-fg/20",
+                          )}
+                        />
+                      ))}
+                    </div>
                     <button
                       type="button"
-                      onClick={prev}
-                      aria-label="Anterior"
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-bg text-fg transition hover:bg-fg hover:text-bg active:scale-95"
+                      onClick={() => goTo(-1)}
+                      aria-label="Testemunho anterior"
+                      className="flex h-10 w-10 items-center justify-center rounded-full border hairline transition-colors hover:bg-fg hover:text-bg active:scale-95"
                     >
-                      <ChevronLeft size={18} />
+                      <ChevronLeft size={17} />
                     </button>
-                    <span className="text-[12px] font-mono text-muted px-1">
-                      {current + 1} / {testimonials.length}
-                    </span>
                     <button
                       type="button"
-                      onClick={next}
-                      aria-label="Próximo"
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-bg text-fg transition hover:bg-fg hover:text-bg active:scale-95"
+                      onClick={() => goTo(1)}
+                      aria-label="Testemunho seguinte"
+                      className="flex h-10 w-10 items-center justify-center rounded-full border hairline transition-colors hover:bg-fg hover:text-bg active:scale-95"
                     >
-                      <ChevronRight size={18} />
+                      <ChevronRight size={17} />
                     </button>
                   </div>
                 )}

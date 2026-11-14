@@ -22,9 +22,11 @@ import { CurrencyProvider } from "@/lib/currency";
 import { ToastProvider } from "@/components/Toast";
 import { Seo, SITE_URL, DEFAULT_IMAGE } from "@/components/Seo";
 import { easeExpo } from "@/lib/motion";
-import { CaseStudy } from "@/pages/CaseStudy";
 import { Home } from "@/pages/Home";
-import { Privacy } from "@/pages/Privacy";
+
+/** Rotas secundárias só carregam quando são visitadas. */
+const CaseStudy = lazy(() => import("@/pages/CaseStudy").then((m) => ({ default: m.CaseStudy })));
+const Privacy = lazy(() => import("@/pages/Privacy").then((m) => ({ default: m.Privacy })));
 
 /** O painel só é carregado quando alguém navega para /adminchelton. */
 const AdminApp = lazy(() => import("@/admin/AdminApp"));
@@ -161,6 +163,24 @@ function PublicSite() {
   const { content } = useCms();
   const location = useLocation();
 
+  /* Pré-carrega o estudo de caso assim que o visitante aponta para um
+     projeto — a navegação fica instantânea sem pesar no arranque. */
+  useEffect(() => {
+    const prefetch = () => {
+      void import("@/pages/CaseStudy");
+    };
+    const onIntent = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('a[href^="/work/"]')) prefetch();
+    };
+    document.addEventListener("pointerover", onIntent, { passive: true });
+    document.addEventListener("focusin", onIntent);
+    return () => {
+      document.removeEventListener("pointerover", onIntent);
+      document.removeEventListener("focusin", onIntent);
+    };
+  }, []);
+
   if (content.site.status === "maintenance") return <Maintenance />;
 
   return (
@@ -183,11 +203,22 @@ function PublicSite() {
             path="/work/:slug"
             element={
               <Page>
-                <CaseStudy />
+                <Suspense fallback={<div className="min-h-[80svh]" />}>
+                  <CaseStudy />
+                </Suspense>
               </Page>
             }
           />
-          <Route path="/privacy" element={<Page><Privacy /></Page>} />
+          <Route
+            path="/privacy"
+            element={
+              <Page>
+                <Suspense fallback={<div className="min-h-[80svh]" />}>
+                  <Privacy />
+                </Suspense>
+              </Page>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AnimatePresence>
@@ -203,6 +234,11 @@ function Shell() {
   const { content } = useCms();
   const location = useLocation();
   const isAdmin = isAdminPath(location.pathname);
+
+  /* Hand over from the static boot curtain to the React one without a flash. */
+  useLayoutEffect(() => {
+    document.getElementById("boot")?.remove();
+  }, []);
 
   useEffect(() => {
     if (!isAdmin) return;

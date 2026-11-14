@@ -49,18 +49,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               transition={{ type: "spring", stiffness: 350, damping: 25 }}
-              className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/20 bg-zinc-950/95 px-5 py-3 text-[13.5px] font-medium text-white shadow-2xl backdrop-blur-xl ring-1 ring-white/15"
+              className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/15 bg-fg/95 px-5 py-3 text-[13.5px] font-medium text-bg shadow-2xl backdrop-blur-xl ring-1 ring-white/15"
             >
               {t.type === "copy" ? (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/25 text-[#B9C2FF]">
                   <Check size={14} strokeWidth={2.5} />
                 </span>
               ) : t.type === "success" ? (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/25 text-[#B9C2FF]">
                   <Sparkles size={14} />
                 </span>
               ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-500/20 text-blue-400">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-bg/70">
                   <Info size={14} />
                 </span>
               )}
@@ -115,7 +115,7 @@ export function CopyEmailButton({
     >
       {showAddress && <span className="font-mono text-[13px]">{email}</span>}
       {copied ? (
-        <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+        <span className="inline-flex items-center gap-1.5 text-[#B9C2FF] font-semibold">
           <Check size={13} strokeWidth={2.5} /> Copiado!
         </span>
       ) : (

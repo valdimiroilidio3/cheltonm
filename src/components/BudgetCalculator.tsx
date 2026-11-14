@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   Check,
   Clock,
@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useCurrency, CurrencySelector } from "@/lib/currency";
+import { useFocusTrap } from "@/lib/hooks";
 import { useSite, useCms } from "@/admin/store";
 import { useToast } from "@/components/Toast";
 import { IndustrySelector } from "@/components/IndustrySelector";
@@ -103,6 +104,33 @@ export function BudgetCalculator({
   const [selectedModules, setSelectedModules] = useState<string[]>([]);
   const [nicheAnswers, setNicheAnswers] = useState<Record<string, string>>({});
   const [showNicheDetails, setShowNicheDetails] = useState(false);
+
+  /* Modal behaviour: focus the panel on open, close on Escape, restore focus on exit. */
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isModal) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onCloseRef.current?.();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.documentElement.style.overflow = "hidden";
+    const timer = window.setTimeout(() => panelRef.current?.focus(), 60);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = "";
+      window.clearTimeout(timer);
+      previous?.focus?.({ preventScroll: true });
+    };
+  }, [isModal]);
+
+  useFocusTrap(panelRef, isModal);
 
   const selectedService = SERVICES.find((s) => s.id === serviceId) || SERVICES[1];
   const selectedPages = PAGES_OPTIONS.find((p) => p.id === pagesId) || PAGES_OPTIONS[1];
@@ -220,13 +248,13 @@ Gostaria de discutir os detalhes deste projeto!`;
       <div className="border-b hairline pb-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11.5px] font-bold text-emerald-400">
+            <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/[0.06] px-3 py-1 text-[11.5px] font-bold text-accent">
               <Sparkles size={13} className="animate-pulse" />
               <span>Calculadora & Briefing Inteligente</span>
             </div>
             <h2 className="display-md mt-2 text-[clamp(20px,2.5vw,30px)]">
               {step === 1 && "1. Nicho & Serviço Principal"}
-              {step === 2 && "2. Âmbito & Módulos IA"}
+              {step === 2 && "2. Âmbito & Módulos"}
               {step === 3 && "3. Resumo & Proposta Instantânea"}
             </h2>
           </div>
@@ -236,9 +264,9 @@ Gostaria de discutir os detalhes deste projeto!`;
         {/* Barra de Progresso Visual das 3 Etapas */}
         <div className="mt-5 grid grid-cols-3 gap-2">
           {[
-            { num: 1, label: "1. Identificação" },
-            { num: 2, label: "2. Âmbito & Módulos" },
-            { num: 3, label: "3. Proposta & Envio" },
+            { num: 1, label: "1. Identificação", short: "Nicho" },
+            { num: 2, label: "2. Âmbito & Módulos", short: "Âmbito" },
+            { num: 3, label: "3. Proposta & Envio", short: "Proposta" },
           ].map((s) => {
             const active = step === s.num;
             const completed = step > s.num;
@@ -251,24 +279,25 @@ Gostaria de discutir os detalhes deste projeto!`;
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-xl py-2 px-2 text-[12px] font-semibold transition-all border",
                   active
-                    ? "border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-sm ring-1 ring-emerald-500/40"
+                    ? "border-accent bg-accent/[0.07] text-accent shadow-sm ring-1 ring-accent/25"
                     : completed
                     ? "border-fg/20 bg-fg/5 text-fg"
                     : "border-fg/5 bg-fg/[0.02] text-muted/60 hover:text-muted"
                 )}
               >
                 {completed ? (
-                  <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                  <CheckCircle2 size={14} className="text-accent shrink-0" />
                 ) : (
                   <span
                     className={cn(
                       "flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
-                      active ? "bg-emerald-500 text-zinc-950" : "bg-fg/10 text-muted"
+                      active ? "bg-accent text-white" : "bg-fg/10 text-muted"
                     )}
                   >
                     {s.num}
                   </span>
                 )}
+                <span className="truncate text-[10px] sm:hidden">{s.short}</span>
                 <span className="truncate hidden sm:inline">{s.label}</span>
               </button>
             );
@@ -309,14 +338,14 @@ Gostaria de discutir os detalhes deste projeto!`;
                       className={cn(
                         "flex flex-col justify-between rounded-2xl border p-4.5 text-left transition-all duration-200",
                         active
-                          ? "border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40 shadow-md"
+                          ? "border-accent bg-accent/[0.05] ring-1 ring-accent/25 shadow-md"
                           : "hairline bg-fg/[0.02] hover:border-fg/30 hover:bg-fg/[0.04]"
                       )}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-[14.5px] font-bold text-fg">{s.name}</span>
                         {active && (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
                             <Check size={12} strokeWidth={3} />
                           </span>
                         )}
@@ -334,7 +363,7 @@ Gostaria de discutir os detalhes deste projeto!`;
                 type="button"
                 onClick={() => setStep(2)}
                 data-cursor="cta"
-                className="group flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-emerald-500 px-7 text-[14px] font-bold text-zinc-950 transition-all hover:bg-emerald-400 active:scale-95 shadow-md shadow-emerald-500/20"
+                className="group flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-accent px-7 text-[14px] font-bold text-white transition-all hover:bg-fg active:scale-95 shadow-md shadow-accent/20"
               >
                 <span>Continuar para Etapa 2 (Âmbito & Módulos)</span>
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
@@ -343,7 +372,7 @@ Gostaria de discutir os detalhes deste projeto!`;
           </motion.div>
         )}
 
-        {/* ETAPA 2: Âmbito, Módulos IA & Personalização */}
+        {/* ETAPA 2: Âmbito, Módulos sugeridos & Personalização */}
         {step === 2 && (
           <motion.div
             key="step-2"
@@ -353,33 +382,33 @@ Gostaria de discutir os detalhes deste projeto!`;
             transition={{ duration: 0.2 }}
             className="flex flex-col gap-6"
           >
-            {/* Módulos Recomendados por IA & Perguntas do Nicho (Fundo branco, título verde, ícones azuis, texto preto intenso) */}
+            {/* Módulos sugeridos & Perguntas do Nicho */}
             {selectedCategory && (
-              <div className="rounded-2xl border border-zinc-200 bg-white p-4.5 text-[13px] shadow-md ring-1 ring-zinc-900/5 text-zinc-900">
+              <div className="rounded-2xl border border-fg/10 bg-white p-4.5 text-[13px] shadow-md ring-1 ring-fg/5 text-fg">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-[13.5px] font-extrabold text-emerald-600">
-                    <Sparkles size={16} className="text-emerald-600 shrink-0" />
+                  <div className="flex items-center gap-2 text-[13.5px] font-extrabold text-accent">
+                    <Sparkles size={16} className="text-accent shrink-0" />
                     <span>
-                      Módulos IA Recomendados para <strong className="underline decoration-emerald-500/40">{selectedCategory.name}</strong>:
+                      Módulos sugeridos para <strong className="underline decoration-accent/40">{selectedCategory.name}</strong>:
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowNicheDetails(!showNicheDetails)}
                     data-cursor="link"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11.5px] font-bold text-blue-700 transition-colors hover:bg-blue-100"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent/[0.05] px-3 py-1 text-[11.5px] font-bold text-accent transition-colors hover:bg-accent/10"
                   >
                     <span>{showNicheDetails ? "Ocultar Opções" : "Personalizar Módulos"}</span>
                     <ChevronDown
                       size={14}
-                      className={cn("transition-transform duration-200 text-blue-700", showNicheDetails && "rotate-180")}
+                      className={cn("transition-transform duration-200 text-accent", showNicheDetails && "rotate-180")}
                     />
                   </button>
                 </div>
 
                 {/* Exibição padrão de módulos ativos */}
                 {!showNicheDetails && (
-                  <div className="mt-3.5 flex flex-wrap gap-2 border-t border-zinc-100 pt-3">
+                  <div className="mt-3.5 flex flex-wrap gap-2 border-t border-fg/10 pt-3">
                     {selectedCategory.suggestedFeatures.map((feat) => {
                       const active = selectedModules.includes(feat);
                       return (
@@ -388,13 +417,13 @@ Gostaria de discutir os detalhes deste projeto!`;
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[12px] font-bold shadow-sm transition-all",
                             active
-                              ? "bg-zinc-50 border-zinc-200 text-zinc-950"
-                              : "bg-zinc-100/60 border-zinc-200/50 text-zinc-400 line-through"
+                              ? "bg-fg/[0.03] border-fg/10 text-fg"
+                              : "bg-fg/[0.03] border-fg/10 text-muted/60 line-through"
                           )}
                         >
                           <Check
                             size={14}
-                            className={cn(active ? "text-blue-600 opacity-100" : "text-zinc-300 opacity-40")}
+                            className={cn(active ? "text-accent opacity-100" : "text-muted/40 opacity-40")}
                             strokeWidth={3}
                           />
                           <span>{feat}</span>
@@ -413,8 +442,8 @@ Gostaria de discutir os detalhes deste projeto!`;
                       transition={{ duration: 0.2 }}
                       className="overflow-hidden"
                     >
-                      <div className="mt-4 border-t border-zinc-100 pt-3">
-                        <label className="eyebrow mb-2 block text-blue-700 text-[11px] font-bold uppercase tracking-wider">
+                      <div className="mt-4 border-t border-fg/10 pt-3">
+                        <label className="eyebrow mb-2 block text-accent text-[11px] font-bold uppercase tracking-wider">
                           Módulos Ativos (Clica para Ativar / Desativar):
                         </label>
                         <div className="flex flex-wrap gap-2">
@@ -435,13 +464,13 @@ Gostaria de discutir os detalhes deste projeto!`;
                                 className={cn(
                                   "flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[12px] font-bold transition-all shadow-sm",
                                   active
-                                    ? "bg-zinc-50 border-zinc-300 text-zinc-950 ring-1 ring-zinc-300"
-                                    : "bg-zinc-100 border-zinc-200 text-zinc-400 opacity-60 hover:opacity-100"
+                                    ? "bg-fg/[0.03] border-fg/25 text-fg ring-1 ring-fg/20"
+                                    : "bg-fg/[0.05] border-fg/10 text-muted/60 opacity-60 hover:opacity-100"
                                 )}
                               >
                                 <Check
                                   size={14}
-                                  className={cn("transition-opacity", active ? "text-blue-600 opacity-100" : "text-zinc-300 opacity-30")}
+                                  className={cn("transition-opacity", active ? "text-accent opacity-100" : "text-muted/40 opacity-30")}
                                   strokeWidth={3}
                                 />
                                 <span>{feat}</span>
@@ -452,10 +481,10 @@ Gostaria de discutir os detalhes deste projeto!`;
                       </div>
 
                       {selectedCategory.specificQuestions && selectedCategory.specificQuestions.length > 0 && (
-                        <div className="mt-4 space-y-3 border-t border-zinc-100 pt-3">
+                        <div className="mt-4 space-y-3 border-t border-fg/10 pt-3">
                           {selectedCategory.specificQuestions.map((q, idx) => (
                             <div key={idx}>
-                              <p className="text-[12.5px] font-bold text-zinc-950 mb-1.5">
+                              <p className="text-[12.5px] font-bold text-fg mb-1.5">
                                 {q.question}
                               </p>
                               <div className="grid gap-1.5 sm:grid-cols-1">
@@ -472,13 +501,13 @@ Gostaria de discutir os detalhes deste projeto!`;
                                       className={cn(
                                         "flex items-center justify-between rounded-xl border p-2.5 text-left text-[12px] font-bold transition-all",
                                         isSelected
-                                          ? "border-blue-500 bg-blue-50/60 text-zinc-950 ring-1 ring-blue-500/40 shadow-sm"
-                                          : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
+                                          ? "border-accent bg-accent/[0.05] text-fg ring-1 ring-accent/25 shadow-sm"
+                                          : "border-fg/10 bg-fg/[0.03] text-muted hover:bg-fg/[0.05] hover:text-fg"
                                       )}
                                     >
                                       <span>{opt}</span>
                                       {isSelected && (
-                                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-white">
+                                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent text-white">
                                           <Check size={11} strokeWidth={3} />
                                         </span>
                                       )}
@@ -511,7 +540,7 @@ Gostaria de discutir os detalhes deste projeto!`;
                       className={cn(
                         "rounded-xl border p-3 text-center text-[13px] font-semibold transition-all duration-200",
                         active
-                          ? "border-emerald-500 bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50"
+                          ? "border-accent bg-accent/[0.06] text-accent ring-1 ring-accent/25"
                           : "hairline bg-fg/[0.02] text-muted hover:border-fg/30 hover:text-fg"
                       )}
                     >
@@ -537,7 +566,7 @@ Gostaria de discutir os detalhes deste projeto!`;
                       className={cn(
                         "rounded-xl border p-3 text-left transition-all duration-200",
                         active
-                          ? "border-emerald-500/60 bg-emerald-500/10 text-fg ring-1 ring-emerald-500/30"
+                          ? "border-accent/50 bg-accent/[0.05] text-fg ring-1 ring-accent/20"
                           : "hairline bg-fg/[0.02] text-muted hover:border-fg/30"
                       )}
                     >
@@ -564,7 +593,7 @@ Gostaria de discutir os detalhes deste projeto!`;
                       className={cn(
                         "flex items-center justify-between rounded-xl border p-3 text-left transition-all duration-200",
                         active
-                          ? "border-emerald-500/40 bg-emerald-500/10 text-fg"
+                          ? "border-accent/40 bg-accent/[0.05] text-fg"
                           : "hairline bg-fg/[0.015] text-muted hover:border-fg/30"
                       )}
                     >
@@ -572,7 +601,7 @@ Gostaria de discutir os detalhes deste projeto!`;
                       <span
                         className={cn(
                           "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
-                          active ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-muted/40"
+                          active ? "border-accent bg-accent text-white" : "border-muted/40"
                         )}
                       >
                         {active && <Check size={11} strokeWidth={3} />}
@@ -599,7 +628,7 @@ Gostaria de discutir os detalhes deste projeto!`;
                 type="button"
                 onClick={() => setStep(3)}
                 data-cursor="cta"
-                className="group flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-emerald-500 px-7 text-[14px] font-bold text-zinc-950 transition-all hover:bg-emerald-400 active:scale-95 shadow-md shadow-emerald-500/20"
+                className="group flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-accent px-7 text-[14px] font-bold text-white transition-all hover:bg-fg active:scale-95 shadow-md shadow-accent/20"
               >
                 <span>Ver Resumo & Estimativa (Etapa 3)</span>
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
@@ -619,12 +648,13 @@ Gostaria de discutir os detalhes deste projeto!`;
             className="flex flex-col gap-6"
           >
             {/* Card Principal de Resultado de Investimento */}
-            <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-6 md:p-8 backdrop-blur-xl shadow-xl">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-500/20 pb-4">
-                <span className="eyebrow text-emerald-400 font-bold flex items-center gap-1.5 text-[13px]">
-                  <Sparkles size={16} /> Estimativa Instantânea Calculada
+            <div className="relative overflow-hidden rounded-3xl bg-fg p-6 text-bg shadow-[0_30px_80px_-40px_rgba(17,17,17,0.65)] md:p-8">
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-accent" />
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+                <span className="eyebrow flex items-center gap-1.5 text-[13px] font-bold text-white/50">
+                  <Sparkles size={16} className="text-[#8FA0FF]" /> Estimativa Instantânea Calculada
                 </span>
-                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+                <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-white/70">
                   {selectedService.name} {selectedIndustry ? `· ${selectedIndustry}` : ""}
                 </span>
               </div>
@@ -632,65 +662,65 @@ Gostaria de discutir os detalhes deste projeto!`;
               {/* Saída de Preço */}
               <div className="mt-6 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
-                  <span className="text-[12px] uppercase tracking-wider text-emerald-300/80 font-semibold block">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">
                     Investimento Estimado Previsto
                   </span>
-                  <div className="mt-1 flex items-baseline gap-2">
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <motion.span
                       key={calculation.priceLowEUR}
                       initial={{ opacity: 0.7, scale: 0.98 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      className="text-[clamp(34px,4vw,52px)] font-black tracking-tight text-emerald-300"
+                      className="serif-display text-[clamp(38px,5vw,60px)] leading-none tracking-tight text-bg"
                     >
                       {formatPrice(calculation.priceLowEUR)}
                     </motion.span>
-                    <span className="text-[20px] text-emerald-400/80 font-bold">
+                    <span className="text-[18px] font-medium text-white/40">
                       – {formatPrice(calculation.priceHighEUR)}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-3.5">
-                  <Clock size={20} className="text-emerald-400 shrink-0" />
+                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3.5">
+                  <Clock size={20} className="shrink-0 text-[#8FA0FF]" />
                   <div>
-                    <p className="text-[13.5px] font-bold text-emerald-200">
+                    <p className="text-[13.5px] font-bold text-white">
                       ~{calculation.estimatedDays} dias úteis
                     </p>
-                    <p className="text-[11px] text-emerald-400/80">Prazo estimado de entrega</p>
+                    <p className="text-[11px] text-white/40">Prazo estimado de entrega</p>
                   </div>
                 </div>
               </div>
 
-              {/* Resumo Executivo da Proposta (Fundo Branco, Título Verde, Textos Azul e Preto) */}
-              <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-zinc-200 bg-white p-4.5 text-[13px] shadow-md ring-1 ring-zinc-900/5 text-zinc-900">
-                <p className="eyebrow text-emerald-600 font-extrabold tracking-wider mb-1 text-[12px] uppercase">
+              {/* Resumo Executivo da Proposta */}
+              <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-fg/10 bg-white p-4.5 text-[13px] shadow-md ring-1 ring-fg/5 text-fg">
+                <p className="eyebrow text-accent font-extrabold tracking-wider mb-1 text-[12px] uppercase">
                   Resumo da Proposta:
                 </p>
-                <div className="flex justify-between border-b border-zinc-100 pb-2">
-                  <span className="text-blue-700 font-semibold">Serviço:</span>
-                  <span className="font-bold text-zinc-950">{selectedService.name}</span>
+                <div className="flex justify-between border-b border-fg/10 pb-2">
+                  <span className="text-accent font-semibold">Serviço:</span>
+                  <span className="font-bold text-fg">{selectedService.name}</span>
                 </div>
                 {selectedIndustry && (
-                  <div className="flex justify-between border-b border-zinc-100 pb-2">
-                    <span className="text-blue-700 font-semibold">Nicho / Indústria:</span>
-                    <span className="font-bold text-zinc-950">{selectedIndustry}</span>
+                  <div className="flex justify-between border-b border-fg/10 pb-2">
+                    <span className="text-accent font-semibold">Nicho / Indústria:</span>
+                    <span className="font-bold text-fg">{selectedIndustry}</span>
                   </div>
                 )}
                 {selectedModules.length > 0 && (
-                  <div className="flex justify-between border-b border-zinc-100 pb-2">
-                    <span className="text-blue-700 font-semibold">Módulos IA:</span>
-                    <span className="font-bold text-zinc-950 max-w-[32ch] text-right truncate">
+                  <div className="flex justify-between border-b border-fg/10 pb-2">
+                    <span className="text-accent font-semibold">Módulos sugeridos:</span>
+                    <span className="font-bold text-fg max-w-[32ch] text-right truncate">
                       {selectedModules.join(", ")}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between border-b border-zinc-100 pb-2">
-                  <span className="text-blue-700 font-semibold">Âmbito:</span>
-                  <span className="font-bold text-zinc-950">{selectedPages.label}</span>
+                <div className="flex justify-between border-b border-fg/10 pb-2">
+                  <span className="text-accent font-semibold">Âmbito:</span>
+                  <span className="font-bold text-fg">{selectedPages.label}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-blue-700 font-semibold">Prazo:</span>
-                  <span className="font-bold text-zinc-950">{selectedTimeline.label}</span>
+                  <span className="text-accent font-semibold">Prazo:</span>
+                  <span className="font-bold text-fg">{selectedTimeline.label}</span>
                 </div>
               </div>
             </div>
@@ -704,9 +734,9 @@ Gostaria de discutir os detalhes deste projeto!`;
                   rel="noopener noreferrer"
                   onClick={() => track("link_click", `Calculator WhatsApp — ${selectedService.name}`)}
                   data-cursor="cta"
-                  className="group flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-emerald-500 px-6 text-[15px] font-black text-zinc-950 transition-all hover:bg-emerald-400 active:scale-95 shadow-xl shadow-emerald-500/25"
+                  className="group flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-accent px-6 text-[15px] font-black text-white transition-all hover:bg-fg active:scale-95 shadow-xl shadow-accent/25"
                 >
-                  <MessageCircle size={20} className="fill-zinc-950" />
+                  <MessageCircle size={20} className="fill-white" />
                   <span>Enviar Orçamento Formatado no WhatsApp</span>
                   <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
                 </a>
@@ -762,12 +792,18 @@ Gostaria de discutir os detalhes deste projeto!`;
           className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-fg/40 p-4 backdrop-blur-md md:p-8"
         >
           <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Calculadora de orçamento"
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.96, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ type: "spring", stiffness: 300, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="grain relative my-auto w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-bg p-6 text-fg shadow-2xl md:p-10"
+            data-lenis-prevent
+            className="grain relative my-auto w-full max-w-3xl max-h-[90dvh] overflow-y-auto rounded-3xl bg-bg p-6 text-fg shadow-2xl outline-none md:p-10"
           >
             <button
               type="button"

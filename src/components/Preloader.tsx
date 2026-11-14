@@ -12,22 +12,42 @@ import { easeQuart } from "@/lib/motion";
 export function Preloader() {
   const { setReady } = useApp();
   const reduce = usePrefersReducedMotion();
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      if (sessionStorage.getItem("cm_intro_seen") === "1") return true;
+    } catch {
+      /* private mode */
+    }
+    /* If the static curtain already covered the wait, don't hold the
+       stage a second time — hand straight over to the hero. */
+    return performance.now() > 1600;
+  });
   const progress = useMotionValue(0);
   const width = useTransform(progress, (v) => `${v}%`);
   const counter = useTransform(progress, (v) => String(Math.round(v)).padStart(3, "0"));
 
   useEffect(() => {
+    /* Returning within the same session: skip the curtain entirely. */
+    if (done) {
+      setReady(true);
+      return;
+    }
     const controls = animate(progress, 100, {
-      duration: reduce ? 0.4 : 1.15,
+      duration: reduce ? 0.3 : 0.85,
       ease: [0.65, 0, 0.35, 1],
       onComplete: () => {
+        try {
+          sessionStorage.setItem("cm_intro_seen", "1");
+        } catch {
+          /* private mode — the intro simply plays again */
+        }
         setDone(true);
         setReady(true);
       },
     });
     return () => controls.stop();
-  }, [progress, reduce, setReady]);
+  }, [progress, reduce, setReady, done]);
 
   return (
     <AnimatePresence>
@@ -39,7 +59,7 @@ export function Preloader() {
           aria-label="Loading"
           className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-fg text-bg"
           exit={reduce ? { opacity: 0 } : { y: "-100%" }}
-          transition={reduce ? { duration: 0.4 } : { duration: 0.9, ease: easeQuart }}
+          transition={reduce ? { duration: 0.3 } : { duration: 0.7, ease: easeQuart }}
         >
           <motion.div
             className="flex flex-col items-center gap-7"

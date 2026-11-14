@@ -166,8 +166,8 @@ export function ProjectVisual({
         >
           <div className="glass flex items-center gap-2.5 rounded-full py-2 pl-3 pr-3.5">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60 [animation-duration:2.4s]" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/60 [animation-duration:2.4s]" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
             </span>
             <span className="text-[12px] font-medium tracking-[-0.01em] text-fg">{domain}</span>
             <motion.span

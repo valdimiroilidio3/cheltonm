@@ -41,7 +41,7 @@ export interface Project {
 }
 
 const COVER = { w: 1600, h: 900 };
-const SHOT = { w: 1200, h: 900 };
+const SHOT = { w: 1440, h: 900 };
 
 export const projects: Project[] = [
   {
@@ -68,9 +68,9 @@ export const projects: Project[] = [
     },
     cover: { src: shots.orbita.cover, alt: "Página inicial do site ORBITA — landing page escura com tipografia gigante.", ...COVER },
     gallery: [
-      { src: shots.orbita.shots[0], alt: "Secção de serviços do site ORBITA.", ...SHOT },
-      { src: shots.orbita.shots[1], alt: "Secção de projetos do site ORBITA.", ...SHOT },
-      { src: shots.orbita.shots[2], alt: "Secção final e rodapé do site ORBITA.", ...SHOT },
+      { src: shots.orbita.shots[0], alt: "Página inicial do site ORBITA — hero escuro com tipografia de grande escala.", ...SHOT },
+      { src: shots.orbita.shots[1], alt: "Secção de projetos do site ORBITA, com lista editorial de trabalhos.", ...SHOT },
+      { src: shots.orbita.shots[2], alt: "Tabela de preços do site ORBITA — planos e valores.", ...SHOT },
     ],
     meta: {
       role: "Design & Desenvolvimento",
@@ -128,9 +128,9 @@ export const projects: Project[] = [
     },
     cover: { src: shots.sidmissabeauty.cover, alt: "Página inicial do site SIDMISSA BEAUTY.", ...COVER },
     gallery: [
-      { src: shots.sidmissabeauty.shots[0], alt: "Secção de produtos do site SIDMISSA BEAUTY.", ...SHOT },
-      { src: shots.sidmissabeauty.shots[1], alt: "Secção editorial do site SIDMISSA BEAUTY.", ...SHOT },
-      { src: shots.sidmissabeauty.shots[2], alt: "Secção final do site SIDMISSA BEAUTY.", ...SHOT },
+      { src: shots.sidmissabeauty.shots[0], alt: "Página inicial do site SIDMISSA BEAUTY — hero com fotografia e tipografia serifada.", ...SHOT },
+      { src: shots.sidmissabeauty.shots[1], alt: "Galeria de trabalhos do site SIDMISSA BEAUTY, com filtros por serviço.", ...SHOT },
+      { src: shots.sidmissabeauty.shots[2], alt: "Secção de informações e marcação do site SIDMISSA BEAUTY.", ...SHOT },
     ],
     meta: {
       role: "UI/UX Design · Front-end",
@@ -187,9 +187,9 @@ export const projects: Project[] = [
     },
     cover: { src: shots.lumera.cover, alt: "Página inicial do site LUMERA — energia solar em Portugal.", ...COVER },
     gallery: [
-      { src: shots.lumera.shots[0], alt: "Secção de soluções do site LUMERA.", ...SHOT },
-      { src: shots.lumera.shots[1], alt: "Secção 'como funciona' do site LUMERA.", ...SHOT },
-      { src: shots.lumera.shots[2], alt: "Secção de projetos do site LUMERA.", ...SHOT },
+      { src: shots.lumera.shots[0], alt: "Página inicial do site LUMERA — hero solar com tipografia de grande escala.", ...SHOT },
+      { src: shots.lumera.shots[1], alt: "Portfólio de projetos solares do site LUMERA, com imagens reais.", ...SHOT },
+      { src: shots.lumera.shots[2], alt: "Secção de engenharia e diferenciais do site LUMERA.", ...SHOT },
     ],
     meta: {
       role: "UI/UX Design · Front-end",
@@ -246,9 +246,9 @@ export const projects: Project[] = [
     },
     cover: { src: shots.walk.cover, alt: "Página inicial do site WALK — dinheiro sem fronteiras.", ...COVER },
     gallery: [
-      { src: shots.walk.shots[0], alt: "Secção de produto do site WALK.", ...SHOT },
-      { src: shots.walk.shots[1], alt: "Secção de contas e cartões do site WALK.", ...SHOT },
-      { src: shots.walk.shots[2], alt: "Secção final do site WALK.", ...SHOT },
+      { src: shots.walk.shots[0], alt: "Página inicial do site W4LK — hero noturno com campanha de futebol.", ...SHOT },
+      { src: shots.walk.shots[1], alt: "Secção da coleção retrô do site W4LK.", ...SHOT },
+      { src: shots.walk.shots[2], alt: "Secção da campanha match day do site W4LK.", ...SHOT },
     ],
     meta: {
       role: "UI/UX Design · Art Direction",

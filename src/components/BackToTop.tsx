@@ -30,7 +30,7 @@ export function BackToTop() {
           onClick={() => scrollTo(0)}
           aria-label="Voltar ao topo"
           data-cursor="link"
-          className="glass fixed bottom-5 right-5 z-[80] flex h-[52px] w-[52px] items-center justify-center rounded-full text-fg md:bottom-8 md:right-8"
+          className="glass fixed bottom-[92px] right-5 z-[80] flex h-[52px] w-[52px] items-center justify-center rounded-full text-fg md:bottom-[104px] md:right-8"
           initial={{ opacity: 0, scale: 0.9, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 12 }}

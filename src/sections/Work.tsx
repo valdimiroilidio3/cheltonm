@@ -58,6 +58,18 @@ function Meta({
         <p className={cn("max-w-[42ch] text-[15px] leading-relaxed text-muted md:text-[16px]")}>
           {project.summary}
         </p>
+        {(project.services ?? []).length > 0 && (
+          <div className={cn("mt-5 flex flex-wrap gap-1.5", center && "justify-center")}>
+            {(project.services ?? []).slice(0, 3).map((service) => (
+              <span
+                key={service}
+                className="eyebrow rounded-full border hairline px-2.5 py-1 text-[9.5px] text-muted"
+              >
+                {service}
+              </span>
+            ))}
+          </div>
+        )}
         <div className={cn("mt-6 flex items-center gap-6", center && "justify-center")}>
           <Link
             to={to}
@@ -120,7 +132,7 @@ function WorkItemEditorial({ project, onEnter }: { project: Project; onEnter: (i
   switch (project.layout) {
     case "full":
       return (
-        <motion.article ref={itemRef} {...bind} className="mx-auto max-w-[1400px]">
+        <motion.article ref={itemRef} {...bind} id={`project-${project.slug}`} className="mx-auto max-w-[1400px] scroll-mt-32">
           {visual("21 / 10", "(min-width: 1500px) 1400px, 92vw", "bl")}
           <div className="mt-8 grid gap-8 md:mt-12 md:grid-cols-12">
             <Meta project={project} hovered={hovered} className="md:col-span-7 lg:col-span-6" />
@@ -132,7 +144,8 @@ function WorkItemEditorial({ project, onEnter }: { project: Project; onEnter: (i
         <motion.article
           ref={itemRef}
           {...bind}
-          className="mx-auto grid max-w-[1400px] items-end gap-10 md:grid-cols-12 md:gap-8"
+          id={`project-${project.slug}`}
+          className="mx-auto grid max-w-[1400px] scroll-mt-32 items-end gap-10 md:grid-cols-12 md:gap-8"
         >
           <div className="order-2 md:order-1 md:col-span-4 md:pb-4">
             <Meta project={project} hovered={hovered} titleSize="text-[clamp(34px,4vw,64px)]" />
@@ -147,7 +160,8 @@ function WorkItemEditorial({ project, onEnter }: { project: Project; onEnter: (i
         <motion.article
           ref={itemRef}
           {...bind}
-          className="mx-auto grid max-w-[1400px] items-start gap-10 md:grid-cols-12 md:gap-8"
+          id={`project-${project.slug}`}
+          className="mx-auto grid max-w-[1400px] scroll-mt-32 items-start gap-10 md:grid-cols-12 md:gap-8"
         >
           <div className="md:col-span-8 lg:col-span-7">
             {visual("3 / 2", "(min-width: 1500px) 820px, 58vw", "tl")}
@@ -160,7 +174,7 @@ function WorkItemEditorial({ project, onEnter }: { project: Project; onEnter: (i
     case "center":
     default:
       return (
-        <motion.article ref={itemRef} {...bind} className="mx-auto flex max-w-[1400px] flex-col items-center">
+        <motion.article ref={itemRef} {...bind} id={`project-${project.slug}`} className="mx-auto flex max-w-[1400px] scroll-mt-32 flex-col items-center">
           <div className="w-full md:w-[min(880px,66vw)]">
             {visual("16 / 10", "(min-width: 1230px) 880px, 66vw", "bl")}
           </div>
@@ -405,11 +419,15 @@ export function Work() {
   const site = useSite();
   const { content } = useCms();
   const projects = useProjects();
-  const [, setCurrent] = useState(0);
+  const [active, setActive] = useState(0);
 
   // Modo de layout definido estritamente pelo Admin CMS
   const layoutMode: WorkLayoutMode =
     (content.design as any).workLayoutMode || "editorial";
+
+  const goToProject = (slug: string) => {
+    document.getElementById(`project-${slug}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-16 pb-28 md:pb-44">
@@ -428,26 +446,89 @@ export function Work() {
             className="display-md block text-huge max-w-[14ch]"
           />
         </h2>
-      </div>
 
-      <div className="gutter mt-16 md:mt-24">
-        {layoutMode === "editorial" && (
-          <div className="relative">
-            <div className="mt-8 flex flex-col gap-28 md:gap-52">
-              {projects.map((p) => (
-                <WorkItemEditorial key={p.slug} project={p} onEnter={setCurrent} />
-              ))}
+        {layoutMode === "editorial" && projects.length > 1 && (
+          <>
+            {/* Chapter rail — desktop */}
+            <div className="sticky top-[74px] z-30 mt-10 hidden md:mt-14 md:block">
+              <div className="rounded-full border hairline bg-bg/85 p-1.5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.4)] backdrop-blur-xl">
+                <div
+                  className="flex items-center gap-1 overflow-x-auto scrollbar-none"
+                  aria-label="Capítulos do trabalho"
+                >
+                  {projects.map((p, i) => (
+                    <button
+                      key={p.slug}
+                      type="button"
+                      aria-current={active === i ? "true" : undefined}
+                      onClick={() => goToProject(p.slug)}
+                      data-cursor="link"
+                      className={cn(
+                        "group flex min-h-[40px] min-w-0 flex-1 items-center gap-2.5 rounded-full px-3.5 text-left transition-colors duration-300 lg:px-4",
+                        active === i ? "bg-fg text-bg" : "text-muted hover:bg-fg/[0.05] hover:text-fg",
+                      )}
+                    >
+                      <span className={cn("eyebrow shrink-0 text-[9.5px]", active === i ? "text-bg/55" : "text-muted")}>
+                        {p.index}
+                      </span>
+                      <span className="truncate text-[12.5px] font-medium tracking-[-0.01em]">
+                        {p.title}
+                      </span>
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "ml-auto hidden h-px w-5 shrink-0 transition-all duration-500 lg:block",
+                          active === i ? "bg-bg/40" : "bg-fg/15 group-hover:w-8 group-hover:bg-fg/40",
+                        )}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
+
+            {/* Chapter indicator — mobile */}
+            <div className="mt-8 flex items-center gap-4 md:hidden">
+              <span className="eyebrow shrink-0 text-muted">
+                {String(active + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
+              </span>
+              <div className="flex flex-1 items-center gap-1.5">
+                {projects.map((p, i) => (
+                  <span
+                    key={p.slug}
+                    className={cn(
+                      "h-px flex-1 transition-colors duration-300",
+                      i <= active ? "bg-fg" : "bg-fg/15",
+                    )}
+                  />
+                ))}
+              </div>
+              <span className="max-w-[11ch] truncate text-[12px] font-medium">
+                {projects[active]?.title}
+              </span>
+            </div>
+          </>
         )}
 
-        {layoutMode === "grid" && <WorkGrid projects={projects} />}
+        <div className="mt-12 md:mt-20">
+          {layoutMode === "editorial" && (
+            <div className="relative">
+              <div className="mt-8 flex flex-col gap-28 md:gap-52">
+                {projects.map((p) => (
+                  <WorkItemEditorial key={p.slug} project={p} onEnter={setActive} />
+                ))}
+              </div>
+            </div>
+          )}
 
-        {layoutMode === "carousel" && <WorkCarousel projects={projects} />}
+          {layoutMode === "grid" && <WorkGrid projects={projects} />}
 
-        {layoutMode === "list" && <WorkList projects={projects} />}
+          {layoutMode === "carousel" && <WorkCarousel projects={projects} />}
 
-        {layoutMode === "bento" && <WorkBento projects={projects} />}
+          {layoutMode === "list" && <WorkList projects={projects} />}
+
+          {layoutMode === "bento" && <WorkBento projects={projects} />}
+        </div>
       </div>
 
       {/* Index — todos os projetos */}

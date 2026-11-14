@@ -557,7 +557,7 @@ function ProjectEditor({
                 <Btn
                   size="sm"
                   onClick={() =>
-                    set({ gallery: [...draft.gallery, { src: "", alt: "", w: 1200, h: 900 }] })
+                    set({ gallery: [...draft.gallery, { src: "", alt: "", w: 1440, h: 900 }] })
                   }
                 >
                   <Plus size={13} /> Imagem

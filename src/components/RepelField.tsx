@@ -39,7 +39,7 @@ type Particle = {
   driftAmp: number;
 };
 
-const GLYPHS = ["✦", "◦", "+", "→", "×", "C", "M", "※", "/", "•", "UI", "UX"];
+const GLYPHS = ["✦", "◦", "+", "→", "×", "※", "/", "•"];
 
 /** Deterministic pseudo-random so the layout is stable between renders. */
 function rand(seed: number) {
@@ -64,8 +64,8 @@ function buildField(count: number): Particle[] {
         fx: Math.min(0.98, Math.max(0.02, fx)),
         fy: Math.min(0.96, Math.max(0.04, fy)),
         glyph: GLYPHS[Math.floor(rand(i + 101) * GLYPHS.length)],
-        size: 10 + rand(i + 201) * 12,
-        baseOpacity: 0.14 + rand(i + 301) * 0.3,
+        size: 9 + rand(i + 201) * 9,
+        baseOpacity: 0.1 + rand(i + 301) * 0.16,
         x: 0,
         y: 0,
         vx: 0,

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCms, useSite } from "@/admin/store";
 import { useCurrency, CurrencySelector } from "@/lib/currency";
 import { easeExpo, springs } from "@/lib/motion";
+import { useFocusTrap } from "@/lib/hooks";
 import { cn } from "@/utils/cn";
 import { IndustrySelector } from "@/components/IndustrySelector";
 import type { IndustryCategory } from "@/data/industries";
@@ -38,14 +39,14 @@ function Chips({
               className={cn(
                 "relative rounded-full border px-3.5 py-2 text-[13px] font-medium transition-all duration-200",
                 active
-                  ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
+                  ? "border-accent/60 bg-accent/10 text-accent ring-1 ring-accent/25"
                   : "hairline text-muted hover:border-fg/40 hover:text-fg",
               )}
             >
               {active && (
                 <motion.span
                   layoutId={`chip-${label}`}
-                  className="absolute inset-0 -z-10 rounded-full bg-emerald-500/10"
+                  className="absolute inset-0 -z-10 rounded-full bg-accent/10"
                   transition={springs.snappy}
                 />
               )}
@@ -70,7 +71,7 @@ export function StartProjectDialog({
   const { formatPrice } = useCurrency();
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  /* Wizard Step state: 1 (Identificação & Nicho), 2 (Escopo & Módulos IA), 3 (Detalhes & Envio) */
+  /* Wizard Step state: 1 (Identificação & Nicho), 2 (Escopo & Módulos), 3 (Detalhes & Envio) */
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const [sent, setSent] = useState(false);
@@ -108,7 +109,11 @@ export function StartProjectDialog({
     setLeadId("");
     setSubmitError("");
     track("cta_click", "Começar uma conversa");
+    const timer = window.setTimeout(() => dialogRef.current?.focus({ preventScroll: true }), 60);
+    return () => window.clearTimeout(timer);
   }, [open, track]);
+
+  useFocusTrap(dialogRef, open);
 
   useEffect(() => {
     if (!open) return;
@@ -142,7 +147,7 @@ export function StartProjectDialog({
 
   const waText = `Olá Chelton! Sou ${form.name}${form.company ? ` da ${form.company}` : ""}.
 • Serviço: ${form.projectType || "—"}
-${selectedCategory ? `• Nicho: ${selectedCategory.name}\n` : ""}${modulesText ? `• Módulos IA: ${modulesText}\n` : ""}• Orçamento: ${form.budget || "—"}
+${selectedCategory ? `• Nicho: ${selectedCategory.name}\n` : ""}${modulesText ? `• Módulos: ${modulesText}\n` : ""}• Orçamento: ${form.budget || "—"}
 • Prazo: ${form.timeline || "—"}
 
 ${form.message}`;
@@ -200,7 +205,8 @@ ${form.message}`;
             role="dialog"
             aria-modal="true"
             aria-label="Iniciar Projeto em 3 Etapas"
-            className="grain relative my-auto w-full max-w-2xl overflow-hidden rounded-3xl bg-bg text-fg shadow-2xl"
+            tabIndex={-1}
+            className="grain relative my-auto w-full max-w-2xl overflow-hidden rounded-3xl bg-bg text-fg shadow-2xl outline-none"
             initial={{ opacity: 0, y: 24, scale: 0.97, filter: "blur(6px)" }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -230,28 +236,26 @@ ${form.message}`;
                 >
                   {/* Header & Indicador de Progresso das 3 Etapas */}
                   <div className="border-b hairline pb-5 mb-6">
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11.5px] font-bold text-emerald-400">
-                        <Sparkles size={13} className="animate-pulse" />
-                        <span>Briefing de Projeto em 3 Etapas</span>
+                    <div className="flex flex-wrap items-center justify-between gap-3 pr-10">
+                      <div className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-accent/25 bg-accent/[0.06] px-3 py-1 text-[11.5px] font-semibold text-accent">
+                        <Sparkles size={13} />
+                        <span>Briefing em 3 etapas</span>
                       </div>
-                      <div className="mr-8">
-                        <CurrencySelector />
-                      </div>
+                      <CurrencySelector />
                     </div>
 
                     <h2 className="display-md mt-2 text-[clamp(22px,3vw,34px)]">
                       {step === 1 && "1. Identificação & Nicho de Negócio"}
-                      {step === 2 && "2. Escopo, Módulos IA & Orçamento"}
+                      {step === 2 && "2. Escopo, Módulos & Orçamento"}
                       {step === 3 && "3. Detalhes & Envio da Proposta"}
                     </h2>
 
                     {/* Barra de Passos */}
                     <div className="mt-4 grid grid-cols-3 gap-2">
                       {[
-                        { num: 1, label: "1. Identificação" },
-                        { num: 2, label: "2. Escopo & IA" },
-                        { num: 3, label: "3. Proposta & Envio" },
+                        { num: 1, label: "1. Identificação", short: "Nicho" },
+                        { num: 2, label: "2. Escopo & Módulos", short: "Escopo" },
+                        { num: 3, label: "3. Proposta & Envio", short: "Envio" },
                       ].map((s) => {
                         const active = step === s.num;
                         const completed = step > s.num;
@@ -266,24 +270,25 @@ ${form.message}`;
                             className={cn(
                               "flex items-center justify-center gap-1.5 rounded-xl border py-2 px-2 text-[11.5px] font-semibold transition-all",
                               active
-                                ? "border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-sm ring-1 ring-emerald-500/40"
+                                ? "border-accent/60 bg-accent/10 text-accent shadow-sm ring-1 ring-accent/30"
                                 : completed
                                 ? "border-fg/20 bg-fg/5 text-fg"
                                 : "border-fg/5 bg-fg/[0.02] text-muted/60"
                             )}
                           >
                             {completed ? (
-                              <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                              <CheckCircle2 size={13} className="text-accent shrink-0" />
                             ) : (
                               <span
                                 className={cn(
                                   "flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-bold",
-                                  active ? "bg-emerald-500 text-zinc-950" : "bg-fg/10 text-muted"
+                                  active ? "bg-accent text-white" : "bg-fg/10 text-muted"
                                 )}
                               >
                                 {s.num}
                               </span>
                             )}
+                            <span className="truncate text-[10px] sm:hidden">{s.short}</span>
                             <span className="truncate hidden sm:inline">{s.label}</span>
                           </button>
                         );
@@ -366,16 +371,16 @@ ${form.message}`;
                             disabled={!isStep1Valid}
                             onClick={() => setStep(2)}
                             data-cursor="cta"
-                            className="group flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 text-[14px] font-bold text-zinc-950 transition-all hover:bg-emerald-400 active:scale-95 disabled:opacity-40 shadow-md shadow-emerald-500/20"
+                            className="group flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-accent px-6 text-[14px] font-semibold text-white transition-all hover:bg-[#1630d6] active:scale-95 disabled:opacity-40 shadow-md shadow-accent/20"
                           >
-                            <span>Avançar para Escopo & IA (Etapa 2)</span>
+                            <span>Avançar para Escopo & Módulos (Etapa 2)</span>
                             <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
                           </button>
                         </div>
                       </motion.div>
                     )}
 
-                    {/* ETAPA 2: Escopo, Módulos IA & Orçamento */}
+                    {/* ETAPA 2: Escopo, Módulos & Orçamento */}
                     {step === 2 && (
                       <motion.div
                         key="dialog-step-2"
@@ -395,10 +400,10 @@ ${form.message}`;
 
                         {/* Módulos Sugeridos por IA caso haja Nicho Selecionado (Fundo branco, título verde, ícones azuis, texto preto intenso) */}
                         {selectedCategory && (
-                          <div className="rounded-2xl border border-zinc-200 bg-white p-4 text-[13px] shadow-md ring-1 ring-zinc-900/5 text-zinc-900">
-                            <div className="flex items-center gap-2 text-[13px] font-extrabold text-emerald-600 mb-2.5">
-                              <Sparkles size={15} className="text-emerald-600 shrink-0" />
-                              <span>Módulos IA Recomendados para {selectedCategory.name}:</span>
+                          <div className="rounded-2xl border border-accent/20 bg-accent/[0.035] p-4 text-[13px]">
+                            <div className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold text-accent">
+                              <Sparkles size={15} className="shrink-0" />
+                              <span>Módulos sugeridos para {selectedCategory.name}:</span>
                             </div>
                             <div className="flex flex-wrap gap-2">
                               {selectedCategory.suggestedFeatures.map((feat) => {
@@ -417,13 +422,13 @@ ${form.message}`;
                                     className={cn(
                                       "flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[12px] font-bold transition-all shadow-sm",
                                       active
-                                        ? "bg-zinc-50 border-zinc-300 text-zinc-950 ring-1 ring-zinc-300"
-                                        : "bg-zinc-100 border-zinc-200 text-zinc-400 opacity-60 hover:opacity-100"
+                                        ? "bg-accent/[0.06] border-accent/35 text-fg ring-1 ring-accent/20"
+                                        : "bg-fg/[0.03] border-fg/10 text-muted opacity-70 hover:opacity-100"
                                     )}
                                   >
                                     <Check
                                       size={14}
-                                      className={cn("transition-opacity", active ? "text-blue-600 opacity-100" : "text-zinc-300 opacity-30")}
+                                      className={cn("transition-opacity", active ? "text-accent opacity-100" : "text-fg/20 opacity-30")}
                                       strokeWidth={3}
                                     />
                                     <span>{feat}</span>
@@ -464,7 +469,7 @@ ${form.message}`;
                             type="button"
                             onClick={() => setStep(3)}
                             data-cursor="cta"
-                            className="group flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 text-[14px] font-bold text-zinc-950 transition-all hover:bg-emerald-400 active:scale-95 shadow-md shadow-emerald-500/20"
+                            className="group flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-accent px-6 text-[14px] font-semibold text-white transition-all hover:bg-[#1630d6] active:scale-95 shadow-md shadow-accent/20"
                           >
                             <span>Ver Resumo & Finalizar (Etapa 3)</span>
                             <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
@@ -496,38 +501,38 @@ ${form.message}`;
                         </label>
 
                         {/* Card de Resumo da Proposta (Fundo Branco, Título Verde, Textos Azul e Preto) */}
-                        <div className="rounded-2xl border border-zinc-200 bg-white p-4.5 text-[13px] shadow-md ring-1 ring-zinc-900/5 text-zinc-900">
-                          <p className="eyebrow text-emerald-600 font-extrabold tracking-wider mb-2.5 text-[12px] uppercase">
-                            Resumo da Proposta:
+                        <div className="rounded-2xl border border-accent/20 bg-accent/[0.035] p-4.5 text-[13px]">
+                          <p className="eyebrow mb-2.5 text-[10px] uppercase tracking-wider text-accent">
+                            Resumo da proposta
                           </p>
                           <div className="space-y-1.5 leading-relaxed">
                             <p>
-                              <span className="text-blue-700 font-semibold">Cliente:</span>{" "}
-                              <span className="text-zinc-950 font-bold">{form.name}</span>{" "}
-                              <span className="text-zinc-600 font-medium">({form.email})</span>
+                              <span className="font-medium text-accent">Cliente:</span>{" "}
+                              <span className="font-semibold text-fg">{form.name}</span>{" "}
+                              <span className="font-medium text-muted">({form.email})</span>
                             </p>
                             {form.company && (
                               <p>
-                                <span className="text-blue-700 font-semibold">Empresa / Nicho:</span>{" "}
-                                <span className="text-zinc-950 font-bold">{form.company}</span>
+                                <span className="font-medium text-accent">Empresa / Nicho:</span>{" "}
+                                <span className="font-semibold text-fg">{form.company}</span>
                               </p>
                             )}
                             <p>
-                              <span className="text-blue-700 font-semibold">Serviço:</span>{" "}
-                              <span className="text-zinc-950 font-bold">{form.projectType}</span>
+                              <span className="font-medium text-accent">Serviço:</span>{" "}
+                              <span className="font-semibold text-fg">{form.projectType}</span>
                             </p>
                             <p>
-                              <span className="text-blue-700 font-semibold">Orçamento:</span>{" "}
-                              <span className="text-zinc-950 font-bold">{form.budget}</span>
+                              <span className="font-medium text-accent">Orçamento:</span>{" "}
+                              <span className="font-semibold text-fg">{form.budget}</span>
                             </p>
                             <p>
-                              <span className="text-blue-700 font-semibold">Prazo:</span>{" "}
-                              <span className="text-zinc-950 font-bold">{form.timeline}</span>
+                              <span className="font-medium text-accent">Prazo:</span>{" "}
+                              <span className="font-semibold text-fg">{form.timeline}</span>
                             </p>
                             {selectedModules.length > 0 && (
                               <p>
-                                <span className="text-blue-700 font-semibold">Módulos IA:</span>{" "}
-                                <span className="text-zinc-950 font-bold">{selectedModules.join(", ")}</span>
+                                <span className="font-medium text-accent">Módulos:</span>{" "}
+                                <span className="font-semibold text-fg">{selectedModules.join(", ")}</span>
                               </p>
                             )}
                           </div>
@@ -558,11 +563,11 @@ ${form.message}`;
                             data-cursor="cta"
                             whileHover={{ scale: 1.01 }}
                             whileTap={{ scale: 0.98 }}
-                            className="group flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 text-[15px] font-black text-zinc-950 shadow-lg shadow-emerald-500/20 disabled:opacity-40"
+                            className="group flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-accent px-6 text-[15px] font-semibold text-white shadow-lg shadow-accent/20 disabled:opacity-40"
                           >
                             {isSubmitting ? (
                               <>
-                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-950 border-t-transparent" />
+                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                                 <span>A Enviar Pedido...</span>
                               </>
                             ) : (
@@ -622,7 +627,7 @@ ${form.message}`;
                   transition={{ duration: 0.5, ease: easeExpo }}
                 >
                   <motion.span
-                    className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-zinc-950"
+                    className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white"
                     initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ type: "spring", stiffness: 360, damping: 20 }}
@@ -650,7 +655,7 @@ ${form.message}`;
                         rel="noopener noreferrer"
                         data-cursor="cta"
                         onClick={() => track("link_click", "WhatsApp")}
-                        className="inline-flex min-h-[50px] items-center gap-2.5 rounded-full bg-emerald-500 px-6 text-[14.5px] font-bold text-zinc-950 transition-transform hover:scale-[1.02] active:scale-95"
+                        className="inline-flex min-h-[50px] items-center gap-2.5 rounded-full bg-accent px-6 text-[14.5px] font-semibold text-white transition-transform hover:scale-[1.02] active:scale-95"
                       >
                         <MessageCircle size={18} /> Continuar no WhatsApp
                       </a>

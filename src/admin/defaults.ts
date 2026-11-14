@@ -271,7 +271,7 @@ export const defaultContent: Content = {
   design: {
     bg: "#F5F5F2",
     fg: "#111111",
-    muted: "#6f6f6f",
+    muted: "#666666",
     accent: "#1F3BFF",
     radius: 6,
     fontHeading: "Geist",
