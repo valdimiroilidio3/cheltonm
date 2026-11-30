@@ -63,11 +63,21 @@ identify public/*.png public/favicon.ico   # dimensões confirmadas
 #   /manifest.webmanifest → application/manifest+json
 ```
 
-### Deploy
+### Deploy (Vercel)
 
-Servir a pasta `public/` como raiz web (ex.: Vercel/Netlify com
-*output directory* = `public`, ou qualquer servidor estático). Todos os
-caminhos são absolutos (`/favicon.ico`, …) e funcionam na raiz do domínio.
+Este é um site **estático** (sem build). O `vercel.json` na raiz define:
+
+- `framework: null` + `buildCommand: null` — desativa o `vite build`
+  (o projeto Vercel estava configurado como Vite e todos os deploys do Git
+  falhavam com `vite build exited with 127`, deixando o site online num
+  deploy antigo sem favicon);
+- `outputDirectory: "public"` — serve `public/` como raiz web, por isso
+  `/favicon.ico`, `/manifest.webmanifest`, etc. resolvem corretamente;
+- headers de cache para ícones (1 dia) e manifest (1 hora).
+
+Todos os caminhos são absolutos (`/favicon.ico`, …) e funcionam na raiz
+do domínio. Após o merge para `main`, o Vercel faz deploy automático;
+fazer hard-refresh (Ctrl+Shift+R) para ignorar o favicon em cache.
 
 ### Como testar
 
