@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="cheltonm icon">
+  <!-- PLACEHOLDER — see README.md § Identidade visual.
+       No official brand asset exists in this repository yet.
+       Replace this file with the official symbol and re-run
+       scripts/generate-icons.sh to regenerate all raster icons. -->
+  <rect width="512" height="512" rx="96" fill="#111827"/>
+  <text x="256" y="368" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="320" font-weight="700" fill="#ffffff" text-anchor="middle">C</text>
+</svg>
