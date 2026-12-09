@@ -238,7 +238,7 @@ export async function queryTraffic(days: number): Promise<TrafficReport> {
         SELECT
           count(*) FILTER (WHERE name = 'pageview')::int AS pageviews,
           count(DISTINCT session_id) FILTER (WHERE name = 'pageview')::int AS sessions,
-          count(*) FILTER (WHERE name = 'lead_created')::int AS leads,
+          (SELECT count(*)::int FROM leads WHERE created_at >= ${sinceIso}) AS leads,
           count(*) FILTER (WHERE name = 'cta_click')::int AS cta_clicks,
           count(*) FILTER (WHERE name = 'project_view')::int AS project_views
         FROM analytics_events
