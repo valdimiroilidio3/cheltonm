@@ -22,12 +22,22 @@ function getSessionId() {
   return sessionId;
 }
 
+function getReferrer() {
+  try {
+    return document.referrer ? new URL(document.referrer).hostname : "direto";
+  } catch {
+    return "direto";
+  }
+}
+
 export function trackServerEvent(payload: AnalyticsPayload) {
   if (typeof window === "undefined" || payload.path?.startsWith("/adminchelton")) return;
   const body = JSON.stringify({
     ...payload,
     sessionId: getSessionId(),
     path: payload.path || `${location.pathname}${location.hash}`,
+    referrer: getReferrer(),
+    device: window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop",
     timestamp: Date.now(),
     viewport: `${window.innerWidth}x${window.innerHeight}`,
     connection: (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType || "unknown",

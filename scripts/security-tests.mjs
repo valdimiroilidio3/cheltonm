@@ -26,6 +26,7 @@ async function loadModules() {
     await build({
       entryPoints: [
         "api/_security.ts",
+        "api/_db.ts",
         "api/content.ts",
         "api/analytics.ts",
         "src/lib/safe-url.ts",
@@ -46,6 +47,7 @@ async function loadModules() {
     return {
       dir,
       security: await load("api/_security"),
+      db: await load("api/_db"),
       content: await load("api/content"),
       analytics: await load("api/analytics"),
       safeUrl: await load("src/lib/safe-url"),
@@ -105,7 +107,7 @@ function withEnv(values, fn) {
   }
 }
 
-const { dir, security, content, analytics, safeUrl, storage } = await loadModules();
+const { dir, security, db, content, analytics, safeUrl, storage } = await loadModules();
 
 /* ------------------------------------------------------------------ */
 /* Sanitização de conteúdo                                             */
@@ -475,6 +477,41 @@ test("analytics bloqueia eventos inválidos e rotas administrativas", async () =
     adminPath,
   );
   assert.equal(adminPath.statusCode, 204);
+});
+
+test("relatório de tráfego exige chave de administração válida", async () => {
+  await withEnv({ NODE_ENV: "test", VERCEL: undefined, ADMIN_API_KEY: "" }, async () => {
+    const res = mockRes();
+    await analytics.default(
+      { method: "GET", headers: { origin: "http://localhost:5174" }, query: {} },
+      res,
+    );
+    assert.equal(res.statusCode, 503);
+  });
+
+  await withEnv(
+    { NODE_ENV: "test", VERCEL: undefined, ADMIN_API_KEY: "a".repeat(64) },
+    async () => {
+      const res = mockRes();
+      await analytics.default(
+        { method: "GET", headers: { origin: "http://localhost:5174" }, query: {} },
+        res,
+      );
+      assert.equal(res.statusCode, 401);
+    },
+  );
+});
+
+test("hasDatabase só aceita connection strings postgres", async () => {
+  await withEnv({ DATABASE_URL: "" }, async () => {
+    assert.equal(db.hasDatabase(), false);
+  });
+  await withEnv({ DATABASE_URL: "https://example.com/db" }, async () => {
+    assert.equal(db.hasDatabase(), false);
+  });
+  await withEnv({ DATABASE_URL: "postgres://user:pass@host/db" }, async () => {
+    assert.equal(db.hasDatabase(), true);
+  });
 });
 
 /* ------------------------------------------------------------------ */

@@ -1,0 +1,13 @@
+# Nunca enviar segredos locais para o build da Vercel.
+.env
+.env.*
+!.env.example
+
+# Artefactos locais
+dist
+node_modules
+.vercel
+.tmp
+audit-report.json
+scripts/check-shots.mjs
+scripts/optimize-shots.mjs

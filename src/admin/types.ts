@@ -195,6 +195,42 @@ export interface AnalyticsEvent {
   referrer: string;
 }
 
+export type TrafficStatus = "idle" | "loading" | "ready" | "unavailable" | "no-key";
+
+export interface TrafficBreakdown {
+  label: string;
+  value: number;
+}
+
+export interface TrafficDay {
+  date: string;
+  pageviews: number;
+  sessions: number;
+}
+
+/** Relatório agregado devolvido por GET /api/analytics (dados reais). */
+export interface TrafficReport {
+  source: "database";
+  days: number;
+  since: string;
+  generatedAt: number;
+  totals: {
+    pageviews: number;
+    sessions: number;
+    leads: number;
+    ctaClicks: number;
+    projectViews: number;
+    conversion: number;
+  };
+  daily: TrafficDay[];
+  topPages: TrafficBreakdown[];
+  topProjects: TrafficBreakdown[];
+  devices: TrafficBreakdown[];
+  sources: TrafficBreakdown[];
+  countries: TrafficBreakdown[];
+  vitals: { lcp: number | null; cls: number | null; inp: number | null; fcp: number | null };
+}
+
 /* ------------------------------------------------------------------ */
 /* Conteúdo do site                                                     */
 /* ------------------------------------------------------------------ */

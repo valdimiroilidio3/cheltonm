@@ -5,10 +5,11 @@ import {
   FolderPlus,
   Inbox,
   Info,
+  RefreshCw,
   Settings2,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { SITE_URL } from "@/components/Seo";
 import { cn } from "@/utils/cn";
@@ -19,7 +20,15 @@ import { Badge, Card, Empty, StatCard } from "../ui";
 
 const DAY = 86400000;
 
-function Bars({ data }: { data: { label: string; value: number }[] }) {
+function Bars({
+  data,
+  emptyLabel,
+  ariaLabel,
+}: {
+  data: { label: string; value: number }[];
+  emptyLabel: string;
+  ariaLabel: string;
+}) {
   const max = Math.max(1, ...data.map((d) => d.value));
   const total = data.reduce((sum, d) => sum + d.value, 0);
 
@@ -28,26 +37,17 @@ function Bars({ data }: { data: { label: string; value: number }[] }) {
       <div
         className="flex h-32 items-center justify-center rounded-lg border border-dashed border-zinc-200 px-4 text-center"
         role="img"
-        aria-label="Sem visualizações nos últimos 7 dias"
+        aria-label={ariaLabel}
       >
-        <p className="text-[13px] text-zinc-400">
-          Sem visitas nos últimos 7 dias. Os dados aparecem assim que o site for visitado neste
-          navegador.
-        </p>
+        <p className="text-[13px] text-zinc-400">{emptyLabel}</p>
       </div>
     );
   }
 
   return (
-    <div
-      className="flex h-32 items-end gap-1.5"
-      role="img"
-      aria-label={`Visualizações dos últimos 7 dias: ${data
-        .map((d) => `${d.label} ${d.value}`)
-        .join(", ")}`}
-    >
+    <div className="flex h-32 items-end gap-1.5" role="img" aria-label={ariaLabel}>
       {data.map((d, i) => (
-        <div key={d.label} className="flex flex-1 flex-col items-center gap-1.5">
+        <div key={`${d.label}-${i}`} className="flex flex-1 flex-col items-center gap-1.5">
           <motion.div
             className="w-full rounded-t bg-zinc-900"
             initial={{ height: 0 }}
@@ -68,8 +68,8 @@ function Split({ items }: { items: { label: string; value: number }[] }) {
     <ul className="flex flex-col gap-2.5">
       {items.map((i) => (
         <li key={i.label}>
-          <div className="mb-1 flex justify-between text-[13px]">
-            <span className="text-zinc-600">{i.label}</span>
+          <div className="mb-1 flex justify-between gap-3 text-[13px]">
+            <span className="truncate text-zinc-600">{i.label}</span>
             <span className="font-medium tabular-nums text-zinc-900">
               {Math.round((i.value / total) * 100)}%
             </span>
@@ -88,17 +88,58 @@ function Split({ items }: { items: { label: string; value: number }[] }) {
   );
 }
 
-export function DashboardPanel() {
-  const { content, patchSite, savedAt, hasUnsavedChanges, lastSaveSource } = useCms();
-  const ev = content.events;
+function vitalTone(value: number | null, good: number, warn: number) {
+  if (value === null) return "zinc" as const;
+  if (value <= good) return "green" as const;
+  if (value <= warn) return "amber" as const;
+  return "red" as const;
+}
 
-  const stats = useMemo(() => {
+function Vital({
+  label,
+  value,
+  format,
+  tone,
+}: {
+  label: string;
+  value: number | null;
+  format: (value: number) => string;
+  tone: "zinc" | "green" | "amber" | "red";
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2">
+      <span className="text-[12px] font-medium uppercase tracking-[0.08em] text-zinc-400">
+        {label}
+      </span>
+      <Badge tone={tone}>{value === null ? "—" : format(value)}</Badge>
+    </div>
+  );
+}
+
+export function DashboardPanel() {
+  const {
+    content,
+    patchSite,
+    savedAt,
+    hasUnsavedChanges,
+    lastSaveSource,
+    traffic,
+    trafficStatus,
+    trafficError,
+    refreshTraffic,
+  } = useCms();
+  const ev = content.events;
+  const [days, setDays] = useState(7);
+
+  const real = trafficStatus === "ready" && traffic?.source === "database";
+
+  const local = useMemo(() => {
     const views = ev.filter((e) => e.name === "pageview");
     const ctas = ev.filter((e) => e.name === "cta_click");
     const projectViews = ev.filter((e) => e.name === "project_view");
     const now = Date.now();
 
-    const days = Array.from({ length: 7 }, (_, i) => {
+    const chart = Array.from({ length: 7 }, (_, i) => {
       const start = now - (6 - i) * DAY;
       const d = new Date(start);
       return {
@@ -108,12 +149,14 @@ export function DashboardPanel() {
     });
 
     const byProject = new Map<string, number>();
-    projectViews.forEach((e) => byProject.set(e.label ?? "—", (byProject.get(e.label ?? "—") ?? 0) + 1));
+    projectViews.forEach((e) =>
+      byProject.set(e.label ?? "—", (byProject.get(e.label ?? "—") ?? 0) + 1),
+    );
 
     const devices = [
       { label: "Desktop", value: views.filter((e) => e.device === "desktop").length },
       { label: "Mobile", value: views.filter((e) => e.device === "mobile").length },
-    ];
+    ].filter((item) => item.value > 0);
 
     const regions = new Map<string, number>();
     views.forEach((e) => regions.set(e.region, (regions.get(e.region) ?? 0) + 1));
@@ -121,17 +164,69 @@ export function DashboardPanel() {
     return {
       views: views.length,
       ctas: ctas.length,
-      days,
+      chart,
       topProjects: [...byProject.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
       devices,
-      regions: [...regions.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4),
+      regions: [...regions.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([label, value]) => ({ label, value })),
       conversion: views.length ? ((content.leads.length / views.length) * 100).toFixed(1) : "0.0",
     };
   }, [ev, content.leads.length]);
 
+  const chart = useMemo(() => {
+    if (real && traffic) {
+      return traffic.daily.map((d) => {
+        const date = new Date(`${d.date}T12:00:00Z`);
+        return {
+          label:
+            days <= 7
+              ? new Intl.DateTimeFormat("pt-PT", { weekday: "narrow" }).format(date)
+              : new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit" }).format(date),
+          value: d.pageviews,
+        };
+      });
+    }
+    return local.chart;
+  }, [real, traffic, days, local.chart]);
+
+  const views = real && traffic ? traffic.totals.pageviews : local.views;
+  const leads = real && traffic ? traffic.totals.leads : content.leads.length;
+  const ctas = real && traffic ? traffic.totals.ctaClicks : local.ctas;
+  const conversion =
+    real && traffic ? traffic.totals.conversion.toFixed(1) : local.conversion;
+
+  const projects =
+    real && traffic
+      ? traffic.topProjects.map((p) => [p.label, p.value] as [string, number])
+      : local.topProjects;
+
+  const devices = real && traffic ? traffic.devices : local.devices;
+  const geo = real && traffic ? traffic.countries : local.regions;
+
   const published = content.projects.filter((p) => p.status === "published").length;
   const newLeads = content.leads.filter((l) => l.stage === "new").length;
   const online = content.site.status === "online";
+
+  const statusBadge = (() => {
+    if (trafficStatus === "loading") return { tone: "blue" as const, label: "A atualizar" };
+    if (real) return { tone: "green" as const, label: "Dados reais" };
+    if (trafficStatus === "no-key") return { tone: "amber" as const, label: "Chave em falta" };
+    if (trafficStatus === "unavailable") return { tone: "amber" as const, label: "Amostra local" };
+    return { tone: "zinc" as const, label: "Amostra local" };
+  })();
+
+  const statusText =
+    real && traffic
+      ? `Tráfego agregado no servidor (Neon): ${traffic.totals.sessions} sessões distintas nos últimos ${days} dias. Sem cookies e sem guardar IP.`
+      : trafficStatus === "no-key"
+        ? "Define a chave de publicação em Definições para desbloquear o tráfego real de todos os visitantes."
+        : trafficStatus === "unavailable"
+          ? `${trafficError || "Tráfego real indisponível."} A mostrar apenas os eventos deste navegador.`
+          : trafficStatus === "loading"
+            ? "A carregar o tráfego real do servidor."
+            : "As métricas abaixo são recolhidas apenas neste navegador. Visitas de outros dispositivos não aparecem aqui.";
 
   return (
     <div className="p-5 md:p-8">
@@ -143,6 +238,35 @@ export function DashboardPanel() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-lg border border-zinc-200 bg-white p-0.5">
+            {[7, 30].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => {
+                  setDays(value);
+                  void refreshTraffic(value);
+                }}
+                className={cn(
+                  "rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors",
+                  days === value
+                    ? "bg-zinc-900 text-white"
+                    : "text-zinc-500 hover:text-zinc-900",
+                )}
+              >
+                {value} dias
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshTraffic(days)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-[13px] font-medium text-zinc-800 hover:bg-zinc-50 shadow-xs disabled:opacity-50"
+            disabled={trafficStatus === "loading"}
+          >
+            <RefreshCw size={14} className={cn(trafficStatus === "loading" && "animate-spin")} />
+            Atualizar
+          </button>
           <a
             href={SITE_URL}
             target="_blank"
@@ -204,43 +328,106 @@ export function DashboardPanel() {
         </Link>
       </div>
 
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Badge tone={statusBadge.tone}>{statusBadge.label}</Badge>
+        {real && traffic && (
+          <span className="text-[11px] text-zinc-400">
+            Atualizado {new Intl.DateTimeFormat("pt-PT", { hour: "2-digit", minute: "2-digit" }).format(traffic.generatedAt)}
+          </span>
+        )}
+      </div>
       <p className="mb-3 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-zinc-400">
         <Info size={13} className="mt-px shrink-0" />
-        <span>
-          As métricas abaixo são recolhidas apenas neste navegador. Visitas de outros
-          dispositivos e visitantes reais não aparecem aqui.
-        </span>
+        <span>{statusText}</span>
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Visualizações" value={stats.views} sub="neste navegador" accent />
-        <StatCard label="Contactos" value={content.leads.length} sub={`${newLeads} novos`} />
-        <StatCard label="Cliques no CTA" value={stats.ctas} sub="“Começar uma conversa”" />
-        <StatCard label="Conversão" value={`${stats.conversion}%`} sub="visitas → contactos" />
+        <StatCard
+          label="Visualizações"
+          value={views}
+          sub={real ? `nos últimos ${days} dias` : "neste navegador"}
+          accent
+        />
+        <StatCard
+          label="Contactos"
+          value={leads}
+          sub={real ? `no período · ${newLeads} novos neste browser` : `${newLeads} novos`}
+        />
+        <StatCard
+          label="Cliques no CTA"
+          value={ctas}
+          sub={real ? "no período" : "“Começar uma conversa”"}
+        />
+        <StatCard
+          label="Conversão"
+          value={`${conversion}%`}
+          sub={real ? "contactos / visitas" : "visitas → contactos"}
+        />
       </div>
+
+      {real && traffic && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Vital
+            label="LCP"
+            value={traffic.vitals.lcp}
+            format={(v) => `${(v / 1000).toFixed(2)} s`}
+            tone={vitalTone(traffic.vitals.lcp, 2500, 4000)}
+          />
+          <Vital
+            label="INP"
+            value={traffic.vitals.inp}
+            format={(v) => `${Math.round(v)} ms`}
+            tone={vitalTone(traffic.vitals.inp, 200, 500)}
+          />
+          <Vital
+            label="CLS"
+            value={traffic.vitals.cls}
+            format={(v) => v.toFixed(3)}
+            tone={vitalTone(traffic.vitals.cls, 0.1, 0.25)}
+          />
+          <Vital
+            label="FCP"
+            value={traffic.vitals.fcp}
+            format={(v) => `${(v / 1000).toFixed(2)} s`}
+            tone={vitalTone(traffic.vitals.fcp, 1800, 3000)}
+          />
+        </div>
+      )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card
-          title="Últimos 7 dias"
-          desc="Visualizações de página registadas neste navegador"
+          title={`Últimos ${real ? days : 7} dias`}
+          desc={real ? "Visualizações de página de todos os visitantes" : "Visualizações registadas neste navegador"}
           className="lg:col-span-2"
         >
-          <Bars data={stats.days} />
+          <Bars
+            data={chart}
+            emptyLabel={
+              real
+                ? "Sem visitas neste período. Os dados aparecem assim que o site receber tráfego."
+                : "Sem visitas nos últimos 7 dias. Os dados aparecem assim que o site for visitado neste navegador."
+            }
+            ariaLabel={`Visualizações dos últimos ${real ? days : 7} dias`}
+          />
         </Card>
         <Card title="Dispositivos">
-          <Split items={stats.devices} />
+          {devices.length === 0 ? (
+            <p className="text-[13px] text-zinc-400">Sem dados ainda.</p>
+          ) : (
+            <Split items={devices} />
+          )}
           <div className="mt-5">
             <p className="mb-2 text-[12px] font-medium uppercase tracking-[0.08em] text-zinc-400">
-              Regiões
+              {real ? "Países" : "Regiões (fuso horário)"}
             </p>
-            {stats.regions.length === 0 ? (
+            {geo.length === 0 ? (
               <p className="text-[13px] text-zinc-400">Sem dados ainda.</p>
             ) : (
               <ul className="flex flex-col gap-1.5">
-                {stats.regions.map(([r, n]) => (
-                  <li key={r} className="flex justify-between text-[13px]">
-                    <span className="truncate text-zinc-600">{r}</span>
-                    <span className="tabular-nums text-zinc-900">{n}</span>
+                {geo.map((item) => (
+                  <li key={item.label} className="flex justify-between gap-3 text-[13px]">
+                    <span className="truncate text-zinc-600">{item.label}</span>
+                    <span className="tabular-nums text-zinc-900">{item.value}</span>
                   </li>
                 ))}
               </ul>
@@ -250,12 +437,12 @@ export function DashboardPanel() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card title="Projetos mais vistos">
-          {stats.topProjects.length === 0 ? (
+        <Card title="Projetos mais vistos" desc={real ? "Eventos project_view no período" : undefined}>
+          {projects.length === 0 ? (
             <Empty title="Sem visitas registadas" hint="Os dados aparecem à medida que o site é visitado." />
           ) : (
             <ul className="flex flex-col gap-2">
-              {stats.topProjects.map(([name, n], i) => (
+              {projects.map(([name, n], i) => (
                 <li key={name} className="flex items-center gap-3 border-b border-zinc-100 pb-2 last:border-0">
                   <span className="font-mono text-[11px] text-zinc-400">{String(i + 1).padStart(2, "0")}</span>
                   <span className="flex-1 truncate text-[14px] text-zinc-800">{name}</span>
@@ -266,21 +453,65 @@ export function DashboardPanel() {
           )}
         </Card>
 
-        <Card title="Atividade recente">
-          {content.activity.length === 0 ? (
-            <Empty title="Sem atividade" hint="As alterações que fizeres no painel aparecem aqui." />
-          ) : (
-            <ul className="flex max-h-[260px] flex-col gap-2 overflow-y-auto">
-              {content.activity.map((a) => (
-                <li key={a.id} className="flex items-baseline gap-3 border-b border-zinc-100 pb-2 last:border-0">
-                  <span className="flex-1 text-[13px] text-zinc-700">{a.text}</span>
-                  <span className="shrink-0 text-[11px] text-zinc-400">{formatDate(a.at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        {real && traffic ? (
+          <Card title="Páginas mais vistas" desc="Tráfego real no período selecionado">
+            {traffic.topPages.length === 0 ? (
+              <Empty title="Sem páginas registadas" hint="Os dados aparecem após as primeiras visitas." />
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {traffic.topPages.map((page, i) => (
+                  <li key={page.label} className="flex items-center gap-3 border-b border-zinc-100 pb-2 last:border-0">
+                    <span className="font-mono text-[11px] text-zinc-400">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="flex-1 truncate font-mono text-[12px] text-zinc-700">{page.label}</span>
+                    <span className="tabular-nums text-[13px] font-medium text-zinc-900">{page.value}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        ) : (
+          <Card title="Atividade recente">
+            {content.activity.length === 0 ? (
+              <Empty title="Sem atividade" hint="As alterações que fizeres no painel aparecem aqui." />
+            ) : (
+              <ul className="flex max-h-[260px] flex-col gap-2 overflow-y-auto">
+                {content.activity.map((a) => (
+                  <li key={a.id} className="flex items-baseline gap-3 border-b border-zinc-100 pb-2 last:border-0">
+                    <span className="flex-1 text-[13px] text-zinc-700">{a.text}</span>
+                    <span className="shrink-0 text-[11px] text-zinc-400">{formatDate(a.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
       </div>
+
+      {real && traffic && (
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <Card title="Origens de tráfego" desc="Referrer da primeira página vista">
+            {traffic.sources.length === 0 ? (
+              <p className="text-[13px] text-zinc-400">Sem dados ainda.</p>
+            ) : (
+              <Split items={traffic.sources} />
+            )}
+          </Card>
+          <Card title="Atividade recente">
+            {content.activity.length === 0 ? (
+              <Empty title="Sem atividade" hint="As alterações que fizeres no painel aparecem aqui." />
+            ) : (
+              <ul className="flex max-h-[260px] flex-col gap-2 overflow-y-auto">
+                {content.activity.map((a) => (
+                  <li key={a.id} className="flex items-baseline gap-3 border-b border-zinc-100 pb-2 last:border-0">
+                    <span className="flex-1 text-[13px] text-zinc-700">{a.text}</span>
+                    <span className="shrink-0 text-[11px] text-zinc-400">{formatDate(a.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      )}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-zinc-200 bg-white p-4">

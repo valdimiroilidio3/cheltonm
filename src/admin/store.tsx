@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -33,6 +34,8 @@ import type {
   MediaItem,
   SiteContent,
   Testimonial,
+  TrafficReport,
+  TrafficStatus,
 } from "./types";
 
 const KEY = "chelton-cms-v1";
@@ -134,6 +137,11 @@ interface Api {
   saveError: string;
   clearSaveError: () => void;
   lastSaveSource: SaveOutcome["source"] | null;
+  /* tráfego real agregado no servidor */
+  traffic: TrafficReport | null;
+  trafficStatus: TrafficStatus;
+  trafficError: string;
+  refreshTraffic: (days?: number) => Promise<void>;
 }
 
 const Ctx = createContext<Api | null>(null);
@@ -148,6 +156,10 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [lastSaveSource, setLastSaveSource] = useState<SaveOutcome["source"] | null>(null);
+  const [traffic, setTraffic] = useState<TrafficReport | null>(null);
+  const [trafficStatus, setTrafficStatus] = useState<TrafficStatus>("idle");
+  const [trafficError, setTrafficError] = useState("");
+  const trafficDays = useRef(7);
 
   /* Remove segredos legados guardados pelo painel em versões anteriores. */
   useEffect(() => {
@@ -439,6 +451,73 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     [apply],
   );
 
+  /* Tráfego real (Neon): só é pedido quando o admin está autenticado. */
+  const refreshTraffic = useCallback(async (days = trafficDays.current) => {
+    trafficDays.current = days;
+    const adminKey = sessionStorage.getItem(PUBLISH_KEY_STORAGE)?.trim() || "";
+    if (!adminKey) {
+      setTraffic(null);
+      setTrafficStatus("no-key");
+      setTrafficError("");
+      return;
+    }
+
+    setTrafficStatus("loading");
+    setTrafficError("");
+    try {
+      const res = await fetch(`/api/analytics?days=${days}&t=${Date.now()}`, {
+        headers: { "X-Admin-Key": adminKey },
+        cache: "no-store",
+      });
+      const data = (await res.json().catch(() => null)) as
+        | (Partial<TrafficReport> & { ok?: boolean; error?: string; source?: string })
+        | null;
+
+      if (res.status === 401 || res.status === 403) {
+        setTraffic(null);
+        setTrafficStatus("no-key");
+        setTrafficError("Chave de publicação inválida. Atualiza-a em Definições.");
+        return;
+      }
+      if (!res.ok || !data?.ok) {
+        setTraffic(null);
+        setTrafficStatus("unavailable");
+        setTrafficError(data?.error || "Não foi possível ler o tráfego.");
+        return;
+      }
+      if (data.source !== "database") {
+        setTraffic(null);
+        setTrafficStatus("unavailable");
+        setTrafficError("Base de dados de analytics não configurada (DATABASE_URL).");
+        return;
+      }
+
+      setTraffic(data as TrafficReport);
+      setTrafficStatus("ready");
+    } catch {
+      setTraffic(null);
+      setTrafficStatus("unavailable");
+      setTrafficError("Sem ligação ao servidor.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authed) {
+      setTraffic(null);
+      setTrafficStatus("idle");
+      return;
+    }
+    void refreshTraffic(trafficDays.current);
+  }, [authed, refreshTraffic]);
+
+  useEffect(() => {
+    if (!authed) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshTraffic(trafficDays.current);
+    }, 300_000);
+    return () => window.clearInterval(timer);
+  }, [authed, refreshTraffic]);
+
   const resetAll = useCallback(() => {
     localStorage.removeItem(KEY);
     setContent(defaultContent);
@@ -602,13 +681,17 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       saveError,
       clearSaveError,
       lastSaveSource,
+      traffic,
+      trafficStatus,
+      trafficError,
+      refreshTraffic,
     }),
     [
       content, update, patchSite, saveProject, deleteProject, saveTestimonial,
       deleteTestimonial, addLead, addMedia, removeMedia, track, resetAll,
       exportJson, importJson, authed, login, setPassword, logout, savedAt,
       hasUnsavedChanges, isSaving, saveToBackend, saveError, clearSaveError,
-      lastSaveSource,
+      lastSaveSource, traffic, trafficStatus, trafficError, refreshTraffic,
     ],
   );
 
