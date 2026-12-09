@@ -3,24 +3,24 @@
   "site": {
     "name": "Chelton Mahoze",
     "role": "UI/UX Designer",
-    "roleLong": "UI/UX Designer · Websites e produtos digitais",
-    "nationality": "Moçambicano",
-    "origin": "Moçambique",
+    "roleLong": "UI/UX Designer ┬À Websites e produtos digitais",
+    "nationality": "Mo├ºambicano",
+    "origin": "Mo├ºambique",
     "base": "Coimbra, Portugal",
-    "route": "Moçambique → Coimbra, Portugal",
-    "coordinates": "25.96° S 32.57° E  →  40.21° N 8.42° W",
+    "route": "Mo├ºambique ÔåÆ Coimbra, Portugal",
+    "coordinates": "25.96┬░ S 32.57┬░ E  ÔåÆ  40.21┬░ N 8.42┬░ W",
     "email": "cheltonmahoze7@gmail.com",
     "whatsapp": "+351000000000",
-    "whatsappMsg": "Olá Chelton! Vi o teu portfólio e gostaria de falar sobre um projeto.",
+    "whatsappMsg": "Ol├í Chelton! Vi o teu portf├│lio e gostaria de falar sobre um projeto.",
     "widgetEnabled": true,
     "craftWatermark": "CRAFT",
     "giantFooterText": "CHELTON MAHOZE",
-    "availability": "Disponível para novos projetos",
+    "availability": "Dispon├¡vel para novos projetos",
     "availabilityOpen": true,
     "logo": "",
     "photo": "/src/assets/hero-desktop.webp",
     "favicon": "",
-    "copyright": "© 2026 Chelton Mahoze",
+    "copyright": "┬® 2026 Chelton Mahoze",
     "status": "online",
     "nav": [
       {
@@ -37,7 +37,7 @@
       },
       {
         "id": "pricing",
-        "label": "Serviços",
+        "label": "Servi├ºos",
         "target": "pricing",
         "visible": true
       },
@@ -72,13 +72,13 @@
       }
     ],
     "hero": {
-      "greeting": "Olá, sou o Chelton.",
+      "greeting": "Ol├í, sou o Chelton.",
       "headline": [
         "UI/UX",
         "Designer"
       ],
       "sub": "Crio websites e produtos digitais claros, sofisticados e pensados para converter.",
-      "meta": "Em Coimbra, Portugal · De Moçambique",
+      "meta": "Em Coimbra, Portugal ┬À De Mo├ºambique",
       "scrollLabel": "Scroll",
       "image": "/src/assets/hero-desktop.webp",
       "imageMobile": "/src/assets/hero-mobile.webp",
@@ -87,9 +87,9 @@
       "videoMuted": true
     },
     "intro": {
-      "statement": "Desenho interfaces, identidades e experiências digitais para ideias que merecem ser vistas de outra forma.",
+      "statement": "Desenho interfaces, identidades e experi├¬ncias digitais para ideias que merecem ser vistas de outra forma.",
       "workLabel": "Trabalho selecionado",
-      "workTitle": "Algumas coisas que tenho construído."
+      "workTitle": "Algumas coisas que tenho constru├¡do."
     },
     "stats": [
       {
@@ -102,7 +102,7 @@
       },
       {
         "value": "02",
-        "label": "Países"
+        "label": "Pa├¡ses"
       }
     ],
     "about": {
@@ -110,33 +110,33 @@
         "Curioso por natureza.",
         "Intencional por design."
       ],
-      "statement": "Criativo desde a infância, sempre fui curioso sobre a aparência, o funcionamento e a sensação das coisas.",
-      "note": "Trabalho a partir de Coimbra, Portugal, com raízes em Moçambique.",
-      "bio": "Criativo desde a infância, sempre fui curioso sobre a aparência, o funcionamento e a sensação das coisas."
+      "statement": "Criativo desde a inf├óncia, sempre fui curioso sobre a apar├¬ncia, o funcionamento e a sensa├º├úo das coisas.",
+      "note": "Trabalho a partir de Coimbra, Portugal, com ra├¡zes em Mo├ºambique.",
+      "bio": "Criativo desde a inf├óncia, sempre fui curioso sobre a apar├¬ncia, o funcionamento e a sensa├º├úo das coisas."
     },
     "principles": [
       {
         "index": "01",
         "title": "Curiosidade",
         "text": "Explorar antes de simplificar.",
-        "detail": "Cada projeto começa por olhar mais tempo do que o necessário."
+        "detail": "Cada projeto come├ºa por olhar mais tempo do que o necess├írio."
       },
       {
         "index": "02",
         "title": "Clareza",
-        "text": "Reduzir o ruído, preservar o essencial.",
-        "detail": "A hierarquia, o ritmo e o espaço em branco fazem a maior parte do trabalho."
+        "text": "Reduzir o ru├¡do, preservar o essencial.",
+        "detail": "A hierarquia, o ritmo e o espa├ºo em branco fazem a maior parte do trabalho."
       },
       {
         "index": "03",
         "title": "Movimento",
         "text": "Usar o movimento para comunicar, orientar e dar vida.",
-        "detail": "O movimento é comportamento, não decoração."
+        "detail": "O movimento ├® comportamento, n├úo decora├º├úo."
       }
     ],
     "skills": {
-      "headline": "Ferramentas & Práticas",
-      "description": "Tecnologias e metodologias que utilizo para transformar conceitos em experiências fluídas.",
+      "headline": "Ferramentas & Pr├íticas",
+      "description": "Tecnologias e metodologias que utilizo para transformar conceitos em experi├¬ncias flu├¡das.",
       "practice": [
         "UI/UX Design",
         "Interaction Design",
@@ -144,7 +144,7 @@
         "Design Systems",
         "Creative Development",
         "Prototipagem",
-        "Direção de Arte"
+        "Dire├º├úo de Arte"
       ],
       "tools": [
         "Figma",
@@ -160,16 +160,16 @@
     "process": {
       "label": "Processo",
       "title": "Como trabalho.",
-      "footerNote": "Transparência total em cada etapa do projeto.",
+      "footerNote": "Transpar├¬ncia total em cada etapa do projeto.",
       "steps": [
         {
           "index": "01",
           "title": "Descobrir",
-          "text": "Alinho objetivos, público e requisitos antes de desenhar.",
+          "text": "Alinho objetivos, p├║blico e requisitos antes de desenhar.",
           "tags": [
             "Pesquisa",
-            "Referências",
-            "Estratégia"
+            "Refer├¬ncias",
+            "Estrat├®gia"
           ]
         },
         {
@@ -185,17 +185,17 @@
         {
           "index": "03",
           "title": "Desenhar",
-          "text": "Transformo ideias em produtos digitais claros, testáveis e prontos para implementação.",
+          "text": "Transformo ideias em produtos digitais claros, test├íveis e prontos para implementa├º├úo.",
           "tags": [
             "UI Design",
             "Design Systems",
-            "Protótipos"
+            "Prot├│tipos"
           ]
         },
         {
           "index": "04",
           "title": "Entregar",
-          "text": "Preparo os ficheiros, documentação e componentes para facilitar o desenvolvimento.",
+          "text": "Preparo os ficheiros, documenta├º├úo e componentes para facilitar o desenvolvimento.",
           "tags": [
             "Desenvolvimento",
             "Motion",
@@ -211,12 +211,12 @@
         "Web Design",
         "Design Systems",
         "Motion",
-        "Direção de Arte"
+        "Dire├º├úo de Arte"
       ],
       "cta": [
-        "Vamos construir algo memorável",
-        "Diz olá",
-        "Disponível para projetos"
+        "Vamos construir algo memor├ível",
+        "Diz ol├í",
+        "Dispon├¡vel para projetos"
       ]
     },
     "contact": {
@@ -224,8 +224,8 @@
         "Tens algo que",
         "vale a pena construir?"
       ],
-      "text": "Trabalho com marcas, startups e equipas que precisam de uma experiência digital clara e consistente.",
-      "cta": "Começar uma conversa",
+      "text": "Trabalho com marcas, startups e equipas que precisam de uma experi├¬ncia digital clara e consistente.",
+      "cta": "Come├ºar uma conversa",
       "watermark": "TALK"
     },
     "ui": {
@@ -234,31 +234,31 @@
       "allWork": "Todo o trabalho",
       "scroll": "Scroll",
       "menu": "Menu",
-      "location": "Localização",
-      "elsewhere": "Noutros sítios",
-      "nextProject": "Próximo projeto",
+      "location": "Localiza├º├úo",
+      "elsewhere": "Noutros s├¡tios",
+      "nextProject": "Pr├│ximo projeto",
       "liveProject": "Projeto ao vivo",
       "visitLive": "Visitar projeto ao vivo",
       "openLive": "Abrir o site ao vivo",
       "backToWork": "Voltar a todo o trabalho",
-      "role": "Função",
+      "role": "Fun├º├úo",
       "type": "Tipo",
       "year": "Ano",
       "stack": "Stack",
       "capabilities": "(Capacidades)",
-      "whatIDo": "O que faço",
-      "practice": "Prática",
+      "whatIDo": "O que fa├ºo",
+      "practice": "Pr├ítica",
       "tools": "Ferramentas",
-      "principlesLabel": "(Princípios)",
+      "principlesLabel": "(Princ├¡pios)",
       "philosophy": "Filosofia de design",
       "email": "Email",
-      "skip": "Saltar para o conteúdo",
+      "skip": "Saltar para o conte├║do",
       "studyLabels": {
-        "overview": "Visão geral",
+        "overview": "Vis├úo geral",
         "problem": "Problema",
         "approach": "Abordagem",
         "design": "Design",
-        "interaction": "Interação",
+        "interaction": "Intera├º├úo",
         "result": "Resultado final"
       }
     }
@@ -268,34 +268,34 @@
     {
       "id": "uiux",
       "name": "UI / UX Design",
-      "description": "Interfaces e experiências pensadas a partir do comportamento real das pessoas — da arquitetura ao último detalhe.",
+      "description": "Interfaces e experi├¬ncias pensadas a partir do comportamento real das pessoas ÔÇö da arquitetura ao ├║ltimo detalhe.",
       "icon": "Layers",
-      "price": "desde 900 €",
+      "price": "desde 900 Ôé¼",
       "order": 0,
       "visible": true
     },
     {
       "id": "web",
       "name": "Web Design",
-      "description": "Sites editoriais e páginas de produto com direção de arte própria, tipografia forte e ritmo cinematográfico.",
+      "description": "Sites editoriais e p├íginas de produto com dire├º├úo de arte pr├│pria, tipografia forte e ritmo cinematogr├ífico.",
       "icon": "Monitor",
-      "price": "desde 1.200 €",
+      "price": "desde 1.200 Ôé¼",
       "order": 1,
       "visible": true
     },
     {
       "id": "dev",
       "name": "Creative Development",
-      "description": "Implementação em React/Next com motion design baseado em física — do Figma ao código, sem perder intenção.",
+      "description": "Implementa├º├úo em React/Next com motion design baseado em f├¡sica ÔÇö do Figma ao c├│digo, sem perder inten├º├úo.",
       "icon": "Code",
-      "price": "desde 1.500 €",
+      "price": "desde 1.500 Ôé¼",
       "order": 2,
       "visible": true
     },
     {
       "id": "systems",
       "name": "Design Systems",
-      "description": "Bibliotecas de componentes, tokens e documentação para equipas manterem consistência à escala.",
+      "description": "Bibliotecas de componentes, tokens e documenta├º├úo para equipas manterem consist├¬ncia ├á escala.",
       "icon": "Grid",
       "price": "sob consulta",
       "order": 3,
@@ -306,14 +306,14 @@
     {
       "id": "p1",
       "name": "Landing Page / One-Page",
-      "badge": "Mais Rápido",
-      "scope": "Ideal para lançar uma ideia, produto ou serviço com forte impacto visual.",
+      "badge": "Mais R├ípido",
+      "scope": "Ideal para lan├ºar uma ideia, produto ou servi├ºo com forte impacto visual.",
       "features": [
         "Design 100% exclusivo & personalizado (Figma)",
         "Desenvolvimento responsivo em React / Next.js",
-        "Motion design & micro-interações fluidas",
-        "Formulário de contacto funcional + notificações",
-        "SEO básico & otimização de performance",
+        "Motion design & micro-intera├º├Áes fluidas",
+        "Formul├írio de contacto funcional + notifica├º├Áes",
+        "SEO b├ísico & otimiza├º├úo de performance",
         "Entrega em 1 a 2 semanas"
       ],
       "popular": false,
@@ -323,21 +323,21 @@
     },
     {
       "id": "p2",
-      "name": "Website Completo / Estúdio",
+      "name": "Website Completo / Est├║dio",
       "badge": "Mais Popular",
       "scope": "Para marcas e empresas que necessitam de um site estruturado e completo com CMS.",
       "features": [
-        "Até 5 a 8 páginas personalizadas",
-        "Painel Admin de Gestão de Conteúdo (CMS)",
-        "Design System dedicado com componentes reutilizáveis",
-        "Animações avançadas de scroll e transições de página",
-        "Integração com WhatsApp, Telegram & formulários",
-        "Suporte a múltiplos idiomas (se necessário)",
-        "Otimização SEO avançada + Meta tags SSG",
+        "At├® 5 a 8 p├íginas personalizadas",
+        "Painel Admin de Gest├úo de Conte├║do (CMS)",
+        "Design System dedicado com componentes reutiliz├íveis",
+        "Anima├º├Áes avan├ºadas de scroll e transi├º├Áes de p├ígina",
+        "Integra├º├úo com WhatsApp, Telegram & formul├írios",
+        "Suporte a m├║ltiplos idiomas (se necess├írio)",
+        "Otimiza├º├úo SEO avan├ºada + Meta tags SSG",
         "Entrega em 2 a 4 semanas"
       ],
       "popular": true,
-      "cta": "Começar Projeto",
+      "cta": "Come├ºar Projeto",
       "order": 2,
       "visible": true
     },
@@ -345,18 +345,18 @@
       "id": "p3",
       "name": "Produto Digital / Web App",
       "badge": "Personalizado",
-      "scope": "Para startups e produtos SaaS que exigem arquitetura de UX/UI complexa e protótipos.",
+      "scope": "Para startups e produtos SaaS que exigem arquitetura de UX/UI complexa e prot├│tipos.",
       "features": [
         "Pesquisa de utilizadores & mapeamento de fluxos",
-        "Wireframing & Arquitetura de informação completa",
-        "Protótipo interativo de alta fidelidade",
+        "Wireframing & Arquitetura de informa├º├úo completa",
+        "Prot├│tipo interativo de alta fidelidade",
         "Design System em Figma completo com tokens e variantes",
         "Handover pronto para a equipa de engenharia",
         "Acompanhamento no desenvolvimento front-end",
-        "Sessões de mentoria de UX & usabilidade"
+        "Sess├Áes de mentoria de UX & usabilidade"
       ],
       "popular": false,
-      "cta": "Agendar Diagnóstico",
+      "cta": "Agendar Diagn├│stico",
       "order": 3,
       "visible": true
     }
@@ -367,7 +367,7 @@
       "year": "2026",
       "role": "Founder / Designer",
       "company": "ORBITA",
-      "description": "Estúdio digital independente focado em experiências web premium.",
+      "description": "Est├║dio digital independente focado em experi├¬ncias web premium.",
       "current": true
     },
     {
@@ -375,7 +375,7 @@
       "year": "2025",
       "role": "UI/UX Designer",
       "company": "Freelance",
-      "description": "Projetos de produto digital, e-commerce e identidade para clientes e marcas próprias.",
+      "description": "Projetos de produto digital, e-commerce e identidade para clientes e marcas pr├│prias.",
       "current": false
     }
   ],
@@ -390,9 +390,9 @@
   "seo": [
     {
       "path": "/",
-      "title": "Chelton Mahoze — Designer UI/UX",
-      "description": "Designer UI/UX e digital moçambicano, em Portugal. Desenho experiências digitais com curiosidade, intenção e movimento.",
-      "keywords": "UI/UX, designer, Moçambique, Portugal, web design, motion",
+      "title": "Chelton Mahoze ÔÇö Designer UI/UX",
+      "description": "Designer UI/UX e digital mo├ºambicano, em Portugal. Desenho experi├¬ncias digitais com curiosidade, inten├º├úo e movimento.",
+      "keywords": "UI/UX, designer, Mo├ºambique, Portugal, web design, motion",
       "ogImage": ""
     }
   ],
@@ -422,7 +422,7 @@
       "role": "Head of Product",
       "company": "TechStudio",
       "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-      "quote": "O Chelton transformou completamente a experiência do nosso produto.",
+      "quote": "O Chelton transformou completamente a experi├¬ncia do nosso produto.",
       "rating": 5,
       "order": 1,
       "visible": true
@@ -433,18 +433,11 @@
       "role": "Fundador & CEO",
       "company": "Nexa Digital",
       "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-      "quote": "Profissionalismo impecável, entrega no prazo e um gosto estético incrível.",
+      "quote": "Profissionalismo impec├ível, entrega no prazo e um gosto est├®tico incr├¡vel.",
       "rating": 5,
       "order": 2,
       "visible": true
     }
   ],
-  "media": [],
-  "leads": [],
-  "events": [],
-  "auth": {
-    "passwordHash": "",
-    "updatedAt": 0
-  },
-  "activity": []
+  "media": []
 }
