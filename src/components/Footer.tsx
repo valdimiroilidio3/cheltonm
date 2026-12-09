@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCms, useSite } from "@/admin/store";
 import { useApp } from "@/lib/app-context";
+import { safeHref } from "@/lib/safe-url";
 import { LiveClock } from "./LiveClock";
 import { CopyEmailButton } from "./Toast";
 import { DrawLineText } from "@/components/ui/draw-line-text";
@@ -105,7 +106,7 @@ export function Footer() {
             {site.socials.map((s) => (
               <li key={s.label}>
                 <a
-                  href={s.href}
+                  href={safeHref(s.href)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="u-line inline-block py-1 text-[15px]"

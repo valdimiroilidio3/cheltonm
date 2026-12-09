@@ -93,6 +93,28 @@ export function saveJson(key: string, value: unknown) {
 export const uid = () =>
   `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
+export const MIN_PASSWORD_LENGTH = 12;
+export const PBKDF2_ITERATIONS = 310_000;
+export const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+
+const LOGIN_LOCK_KEY = "chelton-cms-lock";
+const MAX_LOGIN_ATTEMPTS = 5;
+
+export type PasswordRecord = {
+  passwordHash: string;
+  salt: string;
+  iterations: number;
+  algorithm: "PBKDF2-SHA256";
+  updatedAt: number;
+};
+
+function constantTimeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 export async function legacySha256(text: string) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(buf))
@@ -100,34 +122,159 @@ export async function legacySha256(text: string) {
     .join("");
 }
 
-export async function sha256(text: string) {
+async function derive(password: string, salt: string, iterations: number) {
+  const encoder = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const derivedKey = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode(salt),
+      iterations,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    256,
+  );
+  return Array.from(new Uint8Array(derivedKey))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export function generateSalt(bytes = 16) {
+  const value = new Uint8Array(bytes);
+  crypto.getRandomValues(value);
+  return Array.from(value)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export async function createPasswordRecord(password: string): Promise<PasswordRecord> {
+  const salt = generateSalt();
+  return {
+    passwordHash: await derive(password, salt, PBKDF2_ITERATIONS),
+    salt,
+    iterations: PBKDF2_ITERATIONS,
+    algorithm: "PBKDF2-SHA256",
+    updatedAt: Date.now(),
+  };
+}
+
+type StoredPassword = {
+  passwordHash: string;
+  salt?: string;
+  iterations?: number;
+};
+
+/**
+ * Verifica a palavra-passe e classifica registos antigos para migração
+ * automática (PBKDF2 com salt global ou SHA-256 simples).
+ */
+export async function verifyPassword(
+  password: string,
+  record: StoredPassword,
+): Promise<"ok" | "legacy-pbkdf2" | "legacy-sha256" | "fail"> {
+  if (!record.passwordHash) return "fail";
+
+  if (record.salt && record.iterations) {
+    const hash = await derive(password, record.salt, record.iterations);
+    return constantTimeEqual(hash, record.passwordHash) ? "ok" : "fail";
+  }
+
+  const legacyPbkdf2 = await derive(password, "chelton-portfolio-ultra-secure-salt-2026", 100_000);
+  if (constantTimeEqual(legacyPbkdf2, record.passwordHash)) return "legacy-pbkdf2";
+
+  const legacy = await legacySha256(password);
+  if (constantTimeEqual(legacy, record.passwordHash)) return "legacy-sha256";
+
+  return "fail";
+}
+
+/* ------------------------------------------------------------------ */
+/* Sessão administrativa (expira automaticamente)                       */
+/* ------------------------------------------------------------------ */
+export function saveSession(key: string) {
   try {
-    const encoder = new TextEncoder();
-    const keyMaterial = await crypto.subtle.importKey(
-      "raw",
-      encoder.encode(text),
-      "PBKDF2",
-      false,
-      ["deriveBits"]
-    );
-    const salt = encoder.encode("chelton-portfolio-ultra-secure-salt-2026");
-    const derivedKey = await crypto.subtle.deriveBits(
-      {
-        name: "PBKDF2",
-        salt,
-        iterations: 100000,
-        hash: "SHA-256",
-      },
-      keyMaterial,
-      256
-    );
-    return Array.from(new Uint8Array(derivedKey))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
+    const now = Date.now();
+    sessionStorage.setItem(key, JSON.stringify({ at: now, exp: now + SESSION_TTL_MS }));
   } catch {
-    return legacySha256(text);
+    // sessionStorage indisponível: a sessão fica apenas em memória
   }
 }
+
+export function hasValidSession(key: string) {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { exp?: number };
+    if (typeof parsed.exp !== "number" || parsed.exp <= Date.now()) {
+      sessionStorage.removeItem(key);
+      return false;
+    }
+    return raw !== "1";
+  } catch {
+    return false;
+  }
+}
+
+export function clearSession(key: string) {
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Proteção contra força bruta no login                                 */
+/* ------------------------------------------------------------------ */
+type LockState = { count: number; until: number };
+let memoryLock: LockState = { count: 0, until: 0 };
+
+function readLock(): LockState {
+  try {
+    const raw = sessionStorage.getItem(LOGIN_LOCK_KEY);
+    if (!raw) return memoryLock;
+    const parsed = JSON.parse(raw) as LockState;
+    if (typeof parsed.count !== "number" || typeof parsed.until !== "number") return memoryLock;
+    return parsed;
+  } catch {
+    return memoryLock;
+  }
+}
+
+function writeLock(state: LockState) {
+  memoryLock = state;
+  try {
+    sessionStorage.setItem(LOGIN_LOCK_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+}
+
+export function loginLockRemainingMs() {
+  return Math.max(0, readLock().until - Date.now());
+}
+
+export function registerLoginFailure() {
+  const current = readLock();
+  const count = current.count + 1;
+  const until =
+    count >= MAX_LOGIN_ATTEMPTS
+      ? Date.now() + Math.min(15 * 60_000, 30_000 * 2 ** (count - MAX_LOGIN_ATTEMPTS))
+      : 0;
+  writeLock({ count, until });
+}
+
+export function clearLoginFailures() {
+  writeLock({ count: 0, until: 0 });
+}
+
 
 export const slugify = (s: string) =>
   s

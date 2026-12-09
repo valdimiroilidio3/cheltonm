@@ -10,6 +10,7 @@ import { PillButton, TextLink } from "@/components/ui";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
 import { CopyEmailButton } from "@/components/Toast";
 import { useSite } from "@/admin/store";
+import { safeHref } from "@/lib/safe-url";
 import { useFinePointer, usePrefersReducedMotion } from "@/lib/hooks";
 import { easeExpo, viewportOnce } from "@/lib/motion";
 
@@ -164,7 +165,7 @@ export function Contact() {
                         }}
                       >
                         <a
-                          href={s.href}
+                          href={safeHref(s.href)}
                           target="_blank"
                           rel="noopener noreferrer"
                           data-cursor="link"

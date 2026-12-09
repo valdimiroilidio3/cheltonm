@@ -47,6 +47,9 @@ export function useFocusTrap<T extends HTMLElement>(ref: RefObject<T | null>, ac
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
+      /* Um modal aninhado é dono do trap enquanto estiver visível. */
+      const nested = root.querySelector<HTMLElement>('[role="dialog"]');
+      if (nested && nested.offsetParent !== null) return;
       const list = items();
       if (!list.length) {
         event.preventDefault();

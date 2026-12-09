@@ -2,6 +2,7 @@ import { Check, ChevronDown, Download, FileText, Search, X } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react";
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type InputHTMLAttributes,
@@ -9,6 +10,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "@/utils/cn";
+import { useFocusTrap } from "@/lib/hooks";
 import { useCms } from "./store";
 import { useMediaUrls } from "./useMediaUrls";
 
@@ -16,6 +18,25 @@ import { useMediaUrls } from "./useMediaUrls";
  * Primitivos do painel. Usam cores fixas (zinc) em vez dos tokens do site,
  * para que alterar a paleta do portfólio nunca torne o admin ilegível.
  */
+
+/* Bloqueio de scroll partilhado por todos os modais abertos (inclui aninhados). */
+let scrollLocks = 0;
+let previousBodyOverflow = "";
+
+function lockBodyScroll() {
+  if (typeof document === "undefined") return;
+  if (scrollLocks === 0) {
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  scrollLocks += 1;
+}
+
+function unlockBodyScroll() {
+  if (typeof document === "undefined") return;
+  scrollLocks = Math.max(0, scrollLocks - 1);
+  if (scrollLocks === 0) document.body.style.overflow = previousBodyOverflow;
+}
 
 /* ------------------------------------------------------------------ */
 export function Btn({
@@ -258,9 +279,41 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+
+  useFocusTrap(panelRef, open);
+
+  /* Scroll do documento bloqueado enquanto existir pelo menos um modal. */
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    lockBodyScroll();
+    return unlockBodyScroll;
+  }, [open]);
+
+  /* Foco inicial: primeiro campo útil, ou o próprio painel. */
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const target = panel.querySelector<HTMLElement>(
+        "[data-autofocus], input:not([type='hidden']):not([disabled]), textarea:not([disabled]), select:not([disabled])",
+      );
+      (target ?? panel).focus({ preventScroll: true });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  /* Escape fecha apenas o modal mais acima (modais podem estar aninhados). */
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const nested = panelRef.current?.querySelector<HTMLElement>('[role="dialog"]');
+      if (nested && nested.offsetParent !== null) return;
+      onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
@@ -277,11 +330,13 @@ export function Modal({
           onClick={onClose}
         >
           <motion.div
+            ref={panelRef}
             role="dialog"
             aria-modal="true"
-            aria-label={title}
+            aria-labelledby={titleId}
+            tabIndex={-1}
             className={cn(
-              "w-full rounded-2xl border border-zinc-200 bg-white shadow-2xl",
+              "w-full rounded-2xl border border-zinc-200 bg-white shadow-2xl outline-none",
               wide ? "max-w-5xl" : "max-w-xl",
             )}
             initial={{ opacity: 0, y: 16, scale: 0.97 }}
@@ -291,7 +346,9 @@ export function Modal({
             onClick={(e) => e.stopPropagation()}
           >
             <header className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-              <h2 className="text-[15px] font-semibold text-zinc-900">{title}</h2>
+              <h2 id={titleId} className="text-[15px] font-semibold text-zinc-900">
+                {title}
+              </h2>
               <Btn variant="ghost" size="sm" onClick={onClose} aria-label="Fechar">
                 <X size={16} />
               </Btn>

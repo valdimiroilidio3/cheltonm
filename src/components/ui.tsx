@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/utils/cn";
+import { safeHref } from "@/lib/safe-url";
 import { Magnetic } from "./Magnetic";
 import { springs } from "@/lib/motion";
 
@@ -85,7 +86,7 @@ export function PillButton({
         </MotionLink>
       ) : (
         <motion.a
-          href={href}
+          href={safeHref(href)}
           className={classes}
           data-cursor="cta"
           {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
@@ -134,7 +135,7 @@ export function TextLink({ children, to, href, external, arrow = true, className
   }
   return (
     <a
-      href={href}
+      href={safeHref(href)}
       className={classes}
       data-cursor="link"
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}

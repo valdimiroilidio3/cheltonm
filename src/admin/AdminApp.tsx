@@ -1,30 +1,38 @@
 import {
+  AlertCircle,
   BarChart3,
   Briefcase,
+  Check,
   Compass,
   DollarSign,
+  ExternalLink,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
   Inbox,
   LayoutDashboard,
+  Loader2,
   Lock,
   Menu,
   MessageSquareQuote,
+  Monitor,
   Navigation,
   Palette,
+  RefreshCw,
+  Save,
   Search,
   Settings,
+  Smartphone,
   Sparkles,
   User,
   X,
-  Save,
-  Check,
-  Loader2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { cn } from "@/utils/cn";
-import { Home } from "@/pages/Home";
+import { SITE_URL } from "@/components/Seo";
+import { useFocusTrap } from "@/lib/hooks";
 import { DashboardPanel } from "./panels/DashboardPanel";
 import { LeadsPanel } from "./panels/LeadsPanel";
 import { MediaPanel } from "./panels/MediaPanel";
@@ -43,6 +51,7 @@ import {
 import { SettingsPanel } from "./panels/SettingsPanel";
 import { useApp } from "@/lib/app-context";
 import { ADMIN_BASE_PATH } from "./routes";
+import { loginLockRemainingMs, MIN_PASSWORD_LENGTH } from "./storage";
 import { useCms } from "./store";
 import { Btn } from "./ui";
 
@@ -52,6 +61,7 @@ import { Btn } from "./ui";
 function Login() {
   const { login, setPassword, hasPassword, content } = useCms();
   const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -59,15 +69,30 @@ function Login() {
     e.preventDefault();
     setBusy(true);
     setErr("");
+    const locked = loginLockRemainingMs();
+    if (locked > 0) {
+      setErr(`Demasiadas tentativas. Tenta novamente em ${Math.ceil(locked / 1000)}s.`);
+      setBusy(false);
+      return;
+    }
     if (!hasPassword) {
-      if (pw.length < 4) {
-        setErr("Usa pelo menos 4 caracteres.");
+      if (pw.length < MIN_PASSWORD_LENGTH) {
+        setErr(`Usa pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
         setBusy(false);
         return;
       }
-      await setPassword(pw);
+      try {
+        await setPassword(pw);
+      } catch (error) {
+        setErr(error instanceof Error ? error.message : "Não foi possível definir a palavra-passe.");
+      }
     } else if (!(await login(pw))) {
-      setErr("Palavra-passe incorreta.");
+      const remaining = loginLockRemainingMs();
+      setErr(
+        remaining > 0
+          ? `Demasiadas tentativas. Tenta novamente em ${Math.ceil(remaining / 1000)}s.`
+          : "Palavra-passe incorreta.",
+      );
     }
     setBusy(false);
   };
@@ -93,19 +118,34 @@ function Login() {
             : "Primeiro acesso: escolhe uma palavra-passe para proteger o painel."}
         </p>
 
-        <div className="mt-6">
+        <div className="relative mt-6">
           <input
-            type="password"
+            type={show ? "text" : "password"}
             value={pw}
             autoFocus
+            autoComplete={hasPassword ? "current-password" : "new-password"}
             onChange={(e) => setPw(e.target.value)}
             placeholder="••••••••"
             aria-label="Palavra-passe"
-            className="w-full rounded-lg border border-white/15 bg-white/5 px-3.5 py-3 text-[15px] text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-white/40"
+            aria-invalid={Boolean(err)}
+            aria-describedby={err ? "login-error" : undefined}
+            className="w-full rounded-lg border border-white/15 bg-white/5 px-3.5 py-3 pr-11 text-[15px] text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-white/40"
           />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-label={show ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            {show ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
         </div>
 
-        {err && <p className="mt-3 text-[13px] text-red-400">{err}</p>}
+        {err && (
+          <p id="login-error" role="alert" className="mt-3 text-[13px] text-red-400">
+            {err}
+          </p>
+        )}
 
         <button
           type="submit"
@@ -265,6 +305,7 @@ function LivePreview({ onClose }: { onClose: () => void }) {
       exit={{ width: 0, opacity: 0 }}
       transition={{ type: "spring", stiffness: 280, damping: 32 }}
       className="relative hidden shrink-0 overflow-hidden border-l border-zinc-200 bg-zinc-900 xl:flex xl:flex-col"
+      aria-label="Pré-visualização do site"
     >
       <header className="flex items-center justify-between border-b border-zinc-800 bg-zinc-950 px-4 py-2.5 text-white">
         <div className="flex items-center gap-2">
@@ -275,60 +316,84 @@ function LivePreview({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={() => setDevice("desktop")}
+              aria-label="Pré-visualizar em desktop"
+              aria-pressed={device === "desktop"}
               className={cn(
-                "rounded px-2 py-0.5 transition-colors",
+                "inline-flex items-center gap-1 rounded px-2 py-1 transition-colors",
                 device === "desktop" ? "bg-zinc-700 font-semibold text-white" : "text-zinc-400 hover:text-white"
               )}
             >
-              💻 Desktop
+              <Monitor size={12} /> <span className="hidden 2xl:inline">Desktop</span>
             </button>
             <button
               type="button"
               onClick={() => setDevice("mobile")}
+              aria-label="Pré-visualizar em mobile"
+              aria-pressed={device === "mobile"}
               className={cn(
-                "rounded px-2 py-0.5 transition-colors",
+                "inline-flex items-center gap-1 rounded px-2 py-1 transition-colors",
                 device === "mobile" ? "bg-zinc-700 font-semibold text-white" : "text-zinc-400 hover:text-white"
               )}
             >
-              📱 Mobile
+              <Smartphone size={12} /> <span className="hidden 2xl:inline">Mobile</span>
             </button>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Btn
-            variant="ghost"
-            size="sm"
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
             onClick={() => setRefreshKey((k) => k + 1)}
-            className="text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            className="rounded-md p-2 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
             title="Recarregar pré-visualização"
+            aria-label="Recarregar pré-visualização"
           >
-            🔄
-          </Btn>
+            <RefreshCw size={14} />
+          </button>
           <a
-            href="https://cheltonmahoze.vercel.app"
+            href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[12px] text-zinc-400 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-2 text-[12px] text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
+            title="Abrir o site numa nova aba"
           >
-            Abrir ao vivo ↗
+            <span className="hidden 2xl:inline">Abrir</span>
+            <ExternalLink size={13} />
           </a>
-          <Btn variant="ghost" size="sm" onClick={onClose} className="text-zinc-300 hover:bg-zinc-800 hover:text-white" aria-label="Fechar pré-visualização">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md p-2 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
+            aria-label="Fechar pré-visualização"
+          >
             <X size={15} />
-          </Btn>
+          </button>
         </div>
       </header>
-      <div key={refreshKey} className="flex flex-1 items-center justify-center overflow-y-auto p-4 bg-zinc-900">
-        {device === "mobile" ? (
-          <div className="relative h-[680px] w-[375px] overflow-hidden rounded-[40px] border-[10px] border-zinc-800 bg-white shadow-2xl">
-            <div className="h-full overflow-y-auto overscroll-contain">
-              <Home />
+      <div className="flex flex-1 flex-col overflow-hidden bg-zinc-900 p-4">
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          {device === "mobile" ? (
+            <div className="relative h-[680px] w-[375px] overflow-hidden rounded-[40px] border-[10px] border-zinc-800 bg-white shadow-2xl">
+              <iframe
+                key={refreshKey}
+                src="/"
+                title="Pré-visualização do site em mobile"
+                className="h-full w-full border-0"
+              />
             </div>
-          </div>
-        ) : (
-          <div className="h-full w-full overflow-y-auto overscroll-contain rounded-xl bg-white shadow-xl">
-            <Home />
-          </div>
-        )}
+          ) : (
+            <div className="h-full w-full overflow-hidden rounded-xl bg-white shadow-xl">
+              <iframe
+                key={refreshKey}
+                src="/"
+                title="Pré-visualização do site"
+                className="h-full w-full border-0"
+              />
+            </div>
+          )}
+        </div>
+        <p className="mt-3 shrink-0 text-center text-[11px] text-zinc-500">
+          Usa o conteúdo guardado neste navegador. Publica para o tornar global.
+        </p>
       </div>
     </motion.aside>
   );
@@ -338,97 +403,201 @@ function LivePreview({ onClose }: { onClose: () => void }) {
 /* Header do Admin com Botão Real de Salvar                           */
 /* ------------------------------------------------------------------ */
 function AdminHeaderBar({ onOpenMenu, onTogglePreview }: { onOpenMenu: () => void; onTogglePreview: () => void }) {
-  const { hasUnsavedChanges, isSaving, saveToBackend } = useCms();
-  const [justSaved, setJustSaved] = useState(false);
+  const {
+    hasUnsavedChanges,
+    isSaving,
+    saveToBackend,
+    savedAt,
+    lastSaveSource,
+    saveError,
+    clearSaveError,
+  } = useCms();
+  const [flash, setFlash] = useState<{ tone: "ok"; text: string } | null>(null);
+  const timer = useRef<number | null>(null);
 
-  const handleSave = async () => {
-    const ok = await saveToBackend();
-    if (ok) {
-      setJustSaved(true);
-      setTimeout(() => setJustSaved(false), 4000);
+  const handleSave = useCallback(async () => {
+    const result = await saveToBackend();
+    if (result.ok) {
+      setFlash({ tone: "ok", text: result.message });
+      if (timer.current) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setFlash(null), 5000);
     }
-  };
+  }, [saveToBackend]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        handleSave();
+        void handleSave();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [saveToBackend]);
+  }, [handleSave]);
+
+  useEffect(
+    () => () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const notice = saveError ? { tone: "error" as const, text: saveError } : flash;
+  const savedLabel = lastSaveSource === "github" ? "GitHub" : lastSaveSource ? "local" : "";
+  const time = savedAt
+    ? new Intl.DateTimeFormat("pt-PT", { hour: "2-digit", minute: "2-digit" }).format(savedAt)
+    : "";
+
+  const status = isSaving
+    ? "A publicar…"
+    : hasUnsavedChanges
+      ? "Alterações por publicar"
+      : savedAt
+        ? "Publicado"
+        : "Sincronizado";
+
+  const detail = isSaving
+    ? "A enviar para o servidor"
+    : hasUnsavedChanges
+      ? "Guardado neste navegador"
+      : savedAt
+        ? [savedLabel, time].filter(Boolean).join(" · ")
+        : "Pronto para editar";
+
+  const dismiss = () => {
+    clearSaveError();
+    setFlash(null);
+  };
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-md lg:px-6">
-      <div className="flex items-center gap-3">
-        <Btn variant="ghost" size="sm" onClick={onOpenMenu} className="lg:hidden" aria-label="Abrir menu">
-          <Menu size={18} />
-        </Btn>
-        <div className="flex items-center gap-2">
-          <span className={cn("flex h-2.5 w-2.5 rounded-full", hasUnsavedChanges ? "bg-amber-500 animate-pulse" : "bg-emerald-500")} />
-          <span className="text-[13px] font-semibold text-zinc-800">
-            {hasUnsavedChanges ? "Alterações Pendentes" : "Sincronizado & Ativo"}
-          </span>
+    <>
+      <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-md lg:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <Btn variant="ghost" size="sm" onClick={onOpenMenu} className="lg:hidden" aria-label="Abrir menu">
+            <Menu size={18} />
+          </Btn>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={cn(
+                "h-2.5 w-2.5 shrink-0 rounded-full",
+                isSaving
+                  ? "bg-blue-500 animate-pulse"
+                  : hasUnsavedChanges
+                    ? "bg-amber-500"
+                    : "bg-emerald-500",
+              )}
+            />
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-[13px] font-semibold text-zinc-800">{status}</p>
+              <p className="hidden truncate text-[11px] text-zinc-400 sm:block">{detail}</p>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
-        <a
-          href="https://cheltonmahoze.vercel.app"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[12.5px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 sm:inline-flex"
-        >
-          <span>cheltonmahoze.vercel.app</span> ↗
-        </a>
+        <div className="flex shrink-0 items-center gap-2">
+          <a
+            href={SITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[12.5px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 md:inline-flex"
+          >
+            <span>Ver site</span>
+            <ExternalLink size={13} />
+          </a>
 
-        <button
-          type="button"
-          onClick={onTogglePreview}
-          className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12.5px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 xl:inline-flex"
-        >
-          <Compass size={14} /> Preview
-        </button>
+          <button
+            type="button"
+            onClick={onTogglePreview}
+            className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12.5px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 xl:inline-flex"
+            aria-label="Alternar pré-visualização do site"
+          >
+            <Monitor size={14} /> Preview
+          </button>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={isSaving}
-          className={cn(
-            "flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold transition-all shadow-sm active:scale-95",
-            hasUnsavedChanges
-              ? "bg-blue-600 text-white hover:bg-blue-500 ring-2 ring-blue-500/30 animate-pulse"
-              : justSaved
-              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-              : "bg-zinc-900 text-white hover:bg-zinc-800"
-          )}
-        >
-          {isSaving ? (
-            <>
-              <Loader2 size={15} className="animate-spin" />
-              <span>Publicando na Vercel...</span>
-            </>
-          ) : justSaved ? (
-            <>
-              <Check size={15} className="text-emerald-700" />
-              <span>Publicado na Vercel!</span>
-            </>
-          ) : hasUnsavedChanges ? (
-            <>
-              <Save size={15} />
-              <span>Publicar Alterações (Ctrl+S)</span>
-            </>
-          ) : (
-            <>
-              <Check size={15} className="text-emerald-400" />
-              <span>Publicar no Site</span>
-            </>
-          )}
-        </button>
-      </div>
-    </header>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isSaving}
+            title="Publicar alterações (Ctrl+S)"
+            className={cn(
+              "flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-semibold transition-all shadow-sm active:scale-95 disabled:opacity-70 sm:px-4",
+              hasUnsavedChanges
+                ? "bg-blue-600 text-white hover:bg-blue-500 ring-2 ring-blue-500/25"
+                : flash
+                  ? "bg-emerald-600 text-white"
+                  : "bg-zinc-900 text-white hover:bg-zinc-800",
+            )}
+          >
+            {isSaving ? (
+              <>
+                <Loader2 size={15} className="animate-spin" />
+                <span className="hidden sm:inline">A publicar…</span>
+                <span className="sm:hidden">…</span>
+              </>
+            ) : flash ? (
+              <>
+                <Check size={15} />
+                <span className="hidden sm:inline">Publicado</span>
+              </>
+            ) : hasUnsavedChanges ? (
+              <>
+                <Save size={15} />
+                <span>Publicar</span>
+                <kbd className="ml-1 hidden rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-medium lg:inline">
+                  Ctrl S
+                </kbd>
+              </>
+            ) : (
+              <>
+                <Save size={15} />
+                <span className="hidden sm:inline">Publicar</span>
+              </>
+            )}
+          </button>
+        </div>
+      </header>
+
+      <AnimatePresence initial={false}>
+        {notice && (
+          <motion.div
+            key="save-notice"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className={cn(
+              "sticky top-14 z-30 overflow-hidden border-b",
+              notice.tone === "error"
+                ? "border-red-200 bg-red-50"
+                : "border-emerald-200 bg-emerald-50",
+            )}
+            role="status"
+            aria-live="polite"
+          >
+            <div
+              className={cn(
+                "flex items-start gap-2.5 px-4 py-2.5 text-[12.5px] leading-relaxed lg:px-6",
+                notice.tone === "error" ? "text-red-800" : "text-emerald-800",
+              )}
+            >
+              {notice.tone === "error" ? (
+                <AlertCircle size={15} className="mt-0.5 shrink-0" />
+              ) : (
+                <Check size={15} className="mt-0.5 shrink-0" />
+              )}
+              <p className="flex-1">{notice.text}</p>
+              <button
+                type="button"
+                onClick={dismiss}
+                aria-label="Fechar aviso"
+                className="rounded p-0.5 opacity-60 transition-opacity hover:opacity-100"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 
@@ -440,6 +609,9 @@ function Shell() {
   const [menu, setMenu] = useState(false);
   const [preview, setPreview] = useState(false);
   const location = useLocation();
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(drawerRef, menu);
 
   useEffect(() => {
     document.title = "Painel CMS — Chelton Mahoze";
@@ -447,6 +619,15 @@ function Shell() {
   }, [setReady]);
 
   useEffect(() => setMenu(false), [location.pathname]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-zinc-50 text-zinc-900 antialiased">
@@ -465,7 +646,12 @@ function Shell() {
           >
             <div className="absolute inset-0 bg-zinc-900/50" onClick={() => setMenu(false)} />
             <motion.div
-              className="absolute inset-y-0 left-0 w-[268px]"
+              ref={drawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu do painel"
+              tabIndex={-1}
+              className="absolute inset-y-0 left-0 w-[268px] outline-none"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}

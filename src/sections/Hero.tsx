@@ -2,7 +2,6 @@ import { Pause, Play } from "lucide-react";
 import {
   motion,
   useMotionValue,
-  useMotionValueEvent,
   useScroll,
   useSpring,
   useTransform,
@@ -10,32 +9,14 @@ import {
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import heroDesktopImg from "@/assets/hero-desktop.webp";
 import heroMobileImg from "@/assets/hero-mobile.webp";
-import heroDesktopJpg from "@/assets/hero-desktop.jpg";
-import heroMobileJpg from "@/assets/hero-mobile.jpg";
-import heroFilm from "@/assets/hero-film.mp4";
-import heroFilmMobile from "@/assets/hero-film-mobile.mp4";
-import heroFilmPoster from "@/assets/hero-film-poster.jpg";
-import desktop480 from "@/assets/responsive/hero-desktop-480w.webp";
-import desktop768 from "@/assets/responsive/hero-desktop-768w.webp";
-import desktop1024 from "@/assets/responsive/hero-desktop-1024w.webp";
-import desktop480Avif from "@/assets/responsive/hero-desktop-480w.avif";
-import desktop768Avif from "@/assets/responsive/hero-desktop-768w.avif";
-import desktop1024Avif from "@/assets/responsive/hero-desktop-1024w.avif";
-import mobile480 from "@/assets/responsive/hero-mobile-480w.webp";
-import mobile575 from "@/assets/responsive/hero-mobile-575w.webp";
-import mobile480Avif from "@/assets/responsive/hero-mobile-480w.avif";
-import mobile575Avif from "@/assets/responsive/hero-mobile-575w.avif";
-import desktopLqip from "@/assets/responsive/hero-desktop-lqip.webp";
-import mobileLqip from "@/assets/responsive/hero-mobile-lqip.webp";
 import { Reveal } from "@/components/Reveal";
-import { RepelField } from "@/components/RepelField";
 import { Chars } from "@/components/SplitText";
 import { PillButton } from "@/components/ui";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
 import { useSite } from "@/admin/store";
 import { useApp } from "@/lib/app-context";
 import { useFinePointer, useIsMobile, usePrefersReducedMotion } from "@/lib/hooks";
-import { easeExpo } from "@/lib/motion";
+import { safeImageSrc, safeMediaSrc } from "@/lib/safe-url";
 import { cn } from "@/utils/cn";
 
 const normalize = (s: string) => s.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
@@ -44,8 +25,6 @@ const bundledArtwork = new Set(
   [
     heroDesktopImg,
     heroMobileImg,
-    heroDesktopJpg,
-    heroMobileJpg,
     "/src/assets/hero-desktop.webp",
     "/src/assets/hero-mobile.webp",
     "/src/assets/hero-desktop.jpg",
@@ -59,11 +38,12 @@ function isBundledArtwork(src?: string) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Background — custom CMS media, or the bundled blue-ink film          */
+/* Background — the "No Risk, no story" artwork, or CMS media           */
 /* ------------------------------------------------------------------ */
 function HeroBackground({
   videoSrc,
   imageSrc,
+  imageSrcMobile,
   poster,
   reduce,
   armed,
@@ -72,6 +52,7 @@ function HeroBackground({
 }: {
   videoSrc: string;
   imageSrc: string;
+  imageSrcMobile: string;
   poster: string;
   reduce: boolean;
   armed: boolean;
@@ -87,7 +68,7 @@ function HeroBackground({
         src={`https://www.youtube.com/embed/${youtube[1]}?autoplay=1&mute=1&controls=0&loop=1&playlist=${youtube[1]}&playsinline=1&rel=0`}
         title="Filme de fundo"
         allow="autoplay; fullscreen; picture-in-picture"
-        className="pointer-events-none h-[130%] w-[130%] -translate-x-[11.5%] -translate-y-[11.5%] object-cover [filter:saturate(0.45)_contrast(1.08)_brightness(0.7)]"
+        className="pointer-events-none h-[130%] w-[130%] -translate-x-[11.5%] -translate-y-[11.5%] object-cover"
       />
     );
   }
@@ -99,22 +80,25 @@ function HeroBackground({
         src={`https://player.vimeo.com/video/${vimeo[1]}?autoplay=1&muted=1&loop=1&background=1`}
         title="Filme de fundo"
         allow="autoplay; fullscreen; picture-in-picture"
-        className="pointer-events-none h-[130%] w-[130%] -translate-x-[11.5%] -translate-y-[11.5%] object-cover [filter:saturate(0.45)_contrast(1.08)_brightness(0.7)]"
+        className="pointer-events-none h-[130%] w-[130%] -translate-x-[11.5%] -translate-y-[11.5%] object-cover"
       />
     );
   }
 
   if (!videoSrc || reduce) {
     return (
-      <img
-        src={poster || imageSrc}
-        alt=""
-        aria-hidden
-        className="h-full w-full scale-[1.03] object-cover object-center [filter:saturate(0.5)_contrast(1.08)_brightness(0.72)]"
-        loading="eager"
-        fetchPriority="high"
-        decoding="async"
-      />
+      <picture className="block h-full w-full">
+        <source media="(max-width: 1023px)" srcSet={imageSrcMobile} />
+        <img
+          src={imageSrc}
+          alt=""
+          aria-hidden
+          className="h-full w-full scale-[1.02] object-cover object-center max-lg:-translate-y-[3.5%] max-lg:scale-[1.05]"
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+        />
+      </picture>
     );
   }
 
@@ -131,52 +115,30 @@ function HeroBackground({
       aria-hidden
       onPlay={() => onPlayState(true)}
       onPause={() => onPlayState(false)}
-      className="h-full w-full object-cover object-center [filter:saturate(0.48)_contrast(1.1)_brightness(0.72)]"
+      className="h-full w-full object-cover object-center"
     />
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* The “No Risk, no story” artwork — kept as the identity object        */
+/* Hero                                                                */
 /* ------------------------------------------------------------------ */
-function ArtworkCard({ isMobile }: { isMobile: boolean }) {
-  return (
-    <picture
-      className="block h-full w-full bg-cover bg-center"
-      style={{ backgroundImage: `url(${isMobile ? mobileLqip : desktopLqip})` }}
-    >
-      <source type="image/avif" srcSet={isMobile ? `${mobile480Avif} 480w, ${mobile575Avif} 575w` : `${desktop480Avif} 480w, ${desktop768Avif} 768w, ${desktop1024Avif} 1024w`} sizes={isMobile ? "180px" : "440px"} />
-      <source type="image/webp" srcSet={isMobile ? `${mobile480} 480w, ${mobile575} 575w` : `${desktop480} 480w, ${desktop768} 768w, ${desktop1024} 1024w`} sizes={isMobile ? "180px" : "440px"} />
-      <img
-        src={isMobile ? heroMobileJpg : heroDesktopJpg}
-        alt="“No Risk, no story” — pintura em relevo com uma colher azul."
-        width={isMobile ? 575 : 1024}
-        height={isMobile ? 1024 : 575}
-        loading="eager"
-        fetchPriority="high"
-        decoding="async"
-        className="h-full w-full object-cover object-center"
-      />
-    </picture>
-  );
-}
-
 export function Hero() {
   const site = useSite();
-  const { ready, setNavOnDark, scrollTo } = useApp();
+  const { ready, scrollTo } = useApp();
   const [dialog, setDialog] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  const [filmArmed, setFilmArmed] = useState(false);
+  const [videoArmed, setVideoArmed] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const reduce = usePrefersReducedMotion();
   const isMobile = useIsMobile();
   const fine = useFinePointer();
 
-  /* The film only starts downloading once the curtain is up and the
+  /* Custom video only starts downloading once the curtain is up and the
      entrance is settling, so it never competes with the first paint.
-     Data-saver users keep the graded poster. */
+     Data-saver users keep the artwork poster. */
   useEffect(() => {
     if (reduce || !ready) return;
     const connection = (
@@ -184,35 +146,34 @@ export function Hero() {
     ).connection;
     if (connection?.saveData) return;
     if (connection?.effectiveType === "slow-2g" || connection?.effectiveType === "2g") return;
-    const timer = window.setTimeout(() => setFilmArmed(true), 1500);
+    const timer = window.setTimeout(() => setVideoArmed(true), 1500);
     return () => window.clearTimeout(timer);
   }, [reduce, ready]);
 
   const customVideo = site.hero.video?.trim() || "";
   const customVideoMobile = site.hero.videoMobile?.trim() || "";
   const activeVideo = isMobile ? customVideoMobile || customVideo : customVideo;
-  const customArtwork = isBundledArtwork(site.hero.image) && isBundledArtwork(site.hero.imageMobile);
-  const showFilm = !activeVideo && customArtwork;
 
-  const filmSrc = isMobile ? heroFilmMobile : heroFilm;
-  const bgVideo = showFilm ? filmSrc : activeVideo;
-  const bgPoster = showFilm ? heroFilmPoster : site.hero.image?.trim() || heroFilmPoster;
-  const hasIdentityCard = customArtwork && !activeVideo;
+  /* The artwork is the hero. A CMS image or video may override it, but the
+     bundled "No Risk, no story" pieces are the default desktop/mobile art. */
+  const customImage = isBundledArtwork(site.hero.image) ? "" : site.hero.image?.trim() || "";
+  const customImageMobile = isBundledArtwork(site.hero.imageMobile)
+    ? ""
+    : site.hero.imageMobile?.trim() || "";
 
-  /* Scroll parallax — the film drifts slower than the page, copy lifts away */
+  const imageDesktop = safeImageSrc(customImage || heroDesktopImg, heroDesktopImg);
+  const imageMobile = safeImageSrc(customImageMobile || customImage || heroMobileImg, heroMobileImg);
+  const poster = isMobile ? imageMobile : imageDesktop;
+  const bgVideo = safeMediaSrc(activeVideo, "");
+
+  /* Scroll parallax — the artwork drifts slower than the page, copy lifts away */
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const imgScale = useTransform(scrollYProgress, [0, 1], [1, 1.12]);
-  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "12%"]);
+  const imgScale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
+  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "10%"]);
   const copyY = useTransform(scrollYProgress, [0, 1], [0, -70]);
   const copyOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
-  useMotionValueEvent(scrollYProgress, "change", (v) => setNavOnDark(v < 0.92));
-  useEffect(() => {
-    setNavOnDark(true);
-    return () => setNavOnDark(false);
-  }, [setNavOnDark]);
-
-  /* Pause the film when it is off screen or the tab is hidden */
+  /* Pause a custom video when it is off screen or the tab is hidden */
   useEffect(() => {
     const video = videoRef.current;
     if (!video || reduce) return;
@@ -236,7 +197,7 @@ export function Hero() {
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [reduce, bgVideo, userPaused, filmArmed]);
+  }, [reduce, bgVideo, userPaused, videoArmed]);
 
   /* Pointer parallax — a few pixels, slow spring */
   const mx = useMotionValue(0);
@@ -252,8 +213,8 @@ export function Hero() {
   const togglePlayback = () => {
     const video = videoRef.current;
     if (!video) return;
-    if (!filmArmed) {
-      setFilmArmed(true);
+    if (!videoArmed) {
+      setVideoArmed(true);
       setUserPaused(false);
       return;
     }
@@ -266,50 +227,41 @@ export function Hero() {
     }
   };
 
-  const filmPlaying = filmArmed && playing && !userPaused;
-  const embeddedFilm = Boolean(bgVideo && /(?:youtube\.com|youtu\.be|vimeo\.com)/.test(bgVideo));
+  const videoPlaying = videoArmed && playing && !userPaused;
+  const embeddedVideo = Boolean(bgVideo && /(?:youtube\.com|youtu\.be|vimeo\.com)/.test(bgVideo));
 
   return (
     <section
       ref={ref}
       aria-label="Introdução"
       onPointerMove={onMove}
-      className="grain relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-[#05081a] text-bg"
+      className="grain relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-[#efe9df] text-fg"
     >
-      {/* Cinematic background */}
+      {/* The artwork, full screen */}
       <motion.div className="absolute inset-0" style={{ scale: imgScale, y: imgY }}>
         <motion.div className="absolute -inset-[2%]" style={{ x: smx, y: smy }}>
           <HeroBackground
             videoSrc={bgVideo}
-            imageSrc={bgPoster}
-            poster={bgPoster}
+            imageSrc={imageDesktop}
+            imageSrcMobile={imageMobile}
+            poster={poster}
             reduce={reduce}
-            armed={filmArmed}
+            armed={videoArmed}
             videoRef={videoRef}
             onPlayState={(value) => setPlaying(value)}
           />
         </motion.div>
       </motion.div>
 
-      {/* Colour grade: teal footage pulled toward the royal-blue identity */}
+      {/* Legibility wash — strongest where the copy sits, so the artwork stays visible */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(108deg,rgba(4,7,26,0.93)_0%,rgba(10,17,62,0.58)_36%,rgba(8,12,40,0.34)_62%,rgba(3,5,18,0.9)_100%)]"
-      />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#1f3bff] opacity-[0.26] mix-blend-color" />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_85%_at_18%_8%,rgba(31,59,255,0.4)_0%,rgba(31,59,255,0.08)_38%,transparent_68%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(239,233,223,0.98)_0%,rgba(239,233,223,0.92)_28%,rgba(239,233,223,0.6)_48%,rgba(239,233,223,0.18)_66%,transparent_80%)] lg:bg-[radial-gradient(120%_95%_at_0%_100%,rgba(239,233,223,0.98)_0%,rgba(239,233,223,0.9)_26%,rgba(239,233,223,0.5)_46%,rgba(239,233,223,0.1)_64%,transparent_78%)]"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(2,3,10,0.92)_0%,rgba(2,3,10,0.24)_34%,transparent_62%)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-[linear-gradient(to_top,var(--color-bg),transparent)]"
       />
-
-      <div aria-hidden className="grain pointer-events-none absolute inset-0 z-[1] opacity-60 mix-blend-overlay" />
-
-      {/* Mouse-repel glyph field, very restrained */}
-      {!reduce && fine && <RepelField count={isMobile ? 8 : 18} radius={isMobile ? 110 : 150} />}
 
       {/* Copy */}
       <motion.div
@@ -318,9 +270,9 @@ export function Hero() {
       >
         <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col">
           {/* Top rail */}
-          <Reveal show={ready} delay={0.18} className="flex items-center justify-between border-b border-white/15 pb-3 pt-24 md:pt-28">
-            <span className="eyebrow text-white/65">Portfólio — {new Date().getFullYear()}</span>
-            <span className="eyebrow hidden items-center gap-2.5 text-white/65 sm:flex">
+          <Reveal show={ready} delay={0.18} className="flex items-center justify-between pt-24 md:pt-28">
+            <span className="eyebrow text-muted">Portfólio — {new Date().getFullYear()}</span>
+            <span className="eyebrow hidden items-center gap-2.5 text-muted sm:flex">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/70 [animation-duration:2.8s]" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
@@ -329,14 +281,14 @@ export function Hero() {
             </span>
           </Reveal>
 
-          {/* Main composition */}
-          <div className="grid flex-1 content-center gap-10 py-10 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-8">
-              <Reveal show={ready} delay={0.26} blur className="mb-5 md:mb-7">
-                <span className="eyebrow text-white/70">{site.hero.greeting}</span>
+          {/* Main composition — copy clears the child's face and the painted line */}
+          <div className="grid flex-1 content-end gap-10 pb-8 lg:grid-cols-12 lg:items-end lg:pb-10">
+            <div className="lg:col-span-5">
+              <Reveal show={ready} delay={0.26} blur className="mb-4 md:mb-5">
+                <span className="eyebrow text-muted">{site.hero.greeting}</span>
               </Reveal>
 
-              <h1 className="text-hero relative w-fit">
+              <h1 className="text-huge relative w-fit">
                 {site.hero.headline.map((line, i) => (
                   <span key={`${line}-${i}`} className="block">
                     <Chars
@@ -350,8 +302,8 @@ export function Hero() {
                       className={cn(
                         "display block",
                         i === 1
-                          ? "serif-italic normal-case tracking-[-0.02em] text-white"
-                          : "uppercase text-white",
+                          ? "serif-italic normal-case tracking-[-0.02em] text-accent"
+                          : "uppercase text-fg",
                         i > 1 && "uppercase",
                       )}
                     />
@@ -366,88 +318,45 @@ export function Hero() {
                     )}
                   </span>
                 ))}
-                {!reduce && (
-                  <motion.span
-                    aria-hidden
-                    className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.42),transparent)] mix-blend-overlay"
-                    initial={{ left: "-40%", opacity: 0 }}
-                    animate={ready ? { left: "140%", opacity: [0, 1, 0] } : undefined}
-                    transition={{ duration: 1.5, ease: easeExpo, delay: 1.2 }}
-                  />
-                )}
               </h1>
 
-              <div className="mt-8 grid gap-7 md:mt-10 md:grid-cols-12 md:items-end">
-                <Reveal show={ready} delay={0.62} className="md:col-span-7">
-                  <p className="body-lg max-w-[36ch] text-white/80">{site.hero.sub}</p>
-                  <div className="mt-7 flex flex-wrap items-center gap-3">
-                    <PillButton tone="light" onClick={() => scrollTo("#work", { offset: -8 })}>
-                      Ver projetos
-                    </PillButton>
-                    <PillButton
-                      onClick={() => setDialog(true)}
-                      className="border border-white/35 bg-transparent text-white hover:bg-white hover:text-fg"
-                    >
-                      Começar uma conversa
-                    </PillButton>
-                  </div>
-                </Reveal>
-                <Reveal show={ready} delay={0.72} className="hidden md:col-span-4 md:col-start-9 md:block md:text-right">
-                  <span className="eyebrow block text-white/50">{site.hero.meta}</span>
-                  <span className="mt-2 block text-[13px] text-white/40">
-                    {site.route}
-                  </span>
-                </Reveal>
-              </div>
-
-              {/* Compact identity strip on small screens */}
-              {hasIdentityCard && (
-                <Reveal show={ready} delay={0.8} className="mt-8 flex items-center gap-4 lg:hidden">
-                  <div className="h-16 w-24 shrink-0 overflow-hidden rounded-[4px] border border-white/20 shadow-lg">
-                    <ArtworkCard isMobile />
-                  </div>
-                  <p className="max-w-[24ch] text-[12.5px] leading-snug text-white/55">
-                    “No Risk, no story” — a peça que abre cada projeto.
-                  </p>
-                </Reveal>
-              )}
+              <Reveal show={ready} delay={0.62} className="mt-6 md:mt-8">
+                <p className="body-lg max-w-[34ch] text-muted">{site.hero.sub}</p>
+                <div className="mt-6 flex flex-wrap items-center gap-3 pr-16 sm:pr-0">
+                  <PillButton onClick={() => scrollTo("#work", { offset: -8 })}>
+                    Ver projetos
+                  </PillButton>
+                  <PillButton
+                    onClick={() => setDialog(true)}
+                    className="border border-fg/30 bg-transparent text-fg hover:bg-fg hover:text-bg"
+                  >
+                    Começar uma conversa
+                  </PillButton>
+                </div>
+              </Reveal>
             </div>
 
-            {/* Framed identity artwork */}
-            {hasIdentityCard && (
-              <motion.figure
-                initial={{ opacity: 0, y: 34, rotate: 1.5 }}
-                animate={ready ? { opacity: 1, y: 0, rotate: 0 } : undefined}
-                transition={{ duration: 1.4, ease: easeExpo, delay: 0.6 }}
-                className="relative hidden lg:col-span-4 lg:col-start-9 lg:block lg:self-center"
-              >
-                <div className="relative rounded-[10px] border border-white/20 bg-white/[0.06] p-2 shadow-[0_60px_140px_-50px_rgba(0,0,0,0.95)] backdrop-blur-[2px]">
-                  <span aria-hidden className="absolute -left-px top-8 h-16 w-px bg-accent" />
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-[5px]">
-                    <ArtworkCard isMobile={false} />
-                  </div>
-                  <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[10px] ring-1 ring-inset ring-white/10" />
-                </div>
-                <figcaption className="mt-4 flex items-start justify-between gap-4">
-                  <span className="eyebrow text-white/60">“No Risk, no story”</span>
-                  <span className="eyebrow text-right text-white/35">Pintura · estudo em azul</span>
-                </figcaption>
-                <span aria-hidden className="mt-4 block h-px w-full bg-white/15" />
-              </motion.figure>
-            )}
+            <Reveal
+              show={ready}
+              delay={0.72}
+              className="hidden lg:col-span-4 lg:col-start-9 lg:block lg:text-right"
+            >
+              <span className="eyebrow block text-muted">{site.hero.meta}</span>
+              <span className="mt-2 block text-[13px] text-muted">{site.route}</span>
+            </Reveal>
           </div>
 
           {/* Bottom rail */}
           <motion.div
-            className="flex items-center justify-between gap-4 border-t border-white/15 py-4 md:py-5"
+            className="hidden items-center justify-between gap-4 border-t border-line py-4 md:py-5 lg:flex"
             initial={{ opacity: 0 }}
             animate={ready ? { opacity: 1 } : undefined}
             transition={{ duration: 1, delay: 1.3 }}
           >
-            <div className="flex items-center gap-3 text-white/60" aria-hidden>
-              <span className="relative block h-8 w-px overflow-hidden bg-white/20">
+            <div className="flex items-center gap-3 text-muted" aria-hidden>
+              <span className="relative block h-8 w-px overflow-hidden bg-fg/20">
                 <motion.span
-                  className="absolute left-0 top-0 block h-2.5 w-px bg-white"
+                  className="absolute left-0 top-0 block h-2.5 w-px bg-fg"
                   animate={reduce ? undefined : { y: [-10, 32] }}
                   transition={{ duration: 1.9, ease: "easeInOut", repeat: Infinity, repeatDelay: 0.7 }}
                 />
@@ -456,17 +365,15 @@ export function Hero() {
             </div>
 
             <div className="flex items-center gap-3 pr-16 sm:pr-[220px] md:gap-5">
-              <span className="eyebrow hidden text-white/45 sm:inline">
-                {site.coordinates}
-              </span>
-              {bgVideo && !reduce && !embeddedFilm && (
+              <span className="eyebrow hidden text-muted sm:inline">{site.coordinates}</span>
+              {bgVideo && !reduce && !embeddedVideo && (
                 <button
                   type="button"
                   onClick={togglePlayback}
-                  aria-label={filmPlaying ? "Pausar filme de fundo" : "Reproduzir filme de fundo"}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white/75 transition-colors hover:border-white/60 hover:text-white focus-visible:outline-white"
+                  aria-label={videoPlaying ? "Pausar filme de fundo" : "Reproduzir filme de fundo"}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-fg/25 text-fg/70 transition-colors hover:border-fg/60 hover:text-fg focus-visible:outline-fg"
                 >
-                  {filmPlaying ? <Pause size={14} /> : <Play size={14} className="ml-0.5" />}
+                  {videoPlaying ? <Pause size={14} /> : <Play size={14} className="ml-0.5" />}
                 </button>
               )}
             </div>

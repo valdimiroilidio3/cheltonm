@@ -10,6 +10,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSite } from "@/admin/store";
+import { safeHref } from "@/lib/safe-url";
 import { useApp } from "@/lib/app-context";
 import { CopyEmailButton } from "@/components/Toast";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
@@ -322,7 +323,7 @@ export function Nav() {
                 {site.socials.map((s) => (
                   <a
                     key={s.label}
-                    href={s.href}
+                    href={safeHref(s.href)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[44px] py-2 text-[15px] font-medium"

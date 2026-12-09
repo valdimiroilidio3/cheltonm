@@ -8,6 +8,7 @@ import { Chars } from "@/components/SplitText";
 import { SectionLabel } from "@/components/ui";
 import { useSite } from "@/admin/store";
 import { usePrefersReducedMotion } from "@/lib/hooks";
+import { safeHref, safeImageSrc } from "@/lib/safe-url";
 
 export function About() {
   const site = useSite();
@@ -53,7 +54,7 @@ export function About() {
                 {(site.photo || site.hero.image) && (
                   <div className="mb-8 overflow-hidden rounded-2xl border border-fg/10 bg-fg/5 shadow-xl">
                     <img
-                      src={site.photo || site.hero.image}
+                      src={safeImageSrc(site.photo || site.hero.image)}
                       alt={site.name}
                       className="aspect-[4/5] w-full object-cover object-center transition-transform duration-700 hover:scale-105"
                     />
@@ -87,7 +88,7 @@ export function About() {
                 <Reveal delay={0.16}>
                   <div className="mt-8">
                     <a
-                      href={site.cvUrl}
+                      href={safeHref(site.cvUrl)}
                       download={site.cvFileName || "Chelton_Mahoze_CV.pdf"}
                       target="_blank"
                       rel="noreferrer"

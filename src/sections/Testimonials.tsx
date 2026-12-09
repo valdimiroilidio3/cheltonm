@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionLabel } from "@/components/ui";
 import { useTestimonials } from "@/admin/store";
+import { safeImageSrc } from "@/lib/safe-url";
 import { cn } from "@/utils/cn";
 
 export function Testimonials() {
@@ -76,7 +77,7 @@ export function Testimonials() {
                 <div className="flex items-center gap-4">
                   {item.avatar ? (
                     <img
-                      src={item.avatar}
+                      src={safeImageSrc(item.avatar)}
                       alt={item.author}
                       className="h-11 w-11 rounded-full border border-line object-cover"
                       loading="lazy"

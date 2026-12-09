@@ -281,8 +281,6 @@ export interface SiteContent {
   email: string;
   whatsapp: string;
   whatsappMsg?: string;
-  telegramToken?: string;
-  telegramChatId?: string;
   widgetEnabled?: boolean;
   availability: string;
   availabilityOpen: boolean;
@@ -358,6 +356,12 @@ export interface Content {
   media: MediaItem[];
   leads: Lead[];
   events: AnalyticsEvent[];
-  auth: { passwordHash: string; updatedAt: number };
+  auth: {
+    passwordHash: string;
+    updatedAt: number;
+    salt?: string;
+    iterations?: number;
+    algorithm?: string;
+  };
   activity: { id: string; at: number; text: string }[];
 }

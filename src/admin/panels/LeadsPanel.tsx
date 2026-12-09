@@ -1,4 +1,4 @@
-import { Copy, Mail, MessageCircle, Plus, Trash2 } from "lucide-react";
+import { CheckCheck, Copy, Download, Mail, MessageCircle, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { cn } from "@/utils/cn";
@@ -16,6 +16,32 @@ const STAGES: { id: LeadStage; label: string; tone: "blue" | "amber" | "green" |
 ];
 
 const stageInfo = (s: LeadStage) => STAGES.find((x) => x.id === s) ?? STAGES[0];
+
+function csvCell(value: unknown) {
+  const text = String(value ?? "");
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function exportLeads(leads: Lead[]) {
+  const header = [
+    "Nome", "Email", "Telefone", "Empresa", "Projeto", "Orçamento", "Prazo",
+    "Origem", "Estado", "Criado em", "Mensagem",
+  ];
+  const rows = leads.map((l) => [
+    l.name, l.email, l.phone, l.company, l.projectType, l.budget, l.timeline,
+    l.source, stageInfo(l.stage).label, new Date(l.createdAt).toISOString(), l.message,
+  ]);
+  const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `leads-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
 
 export function LeadsPanel() {
   const { content, update } = useCms();
@@ -48,10 +74,31 @@ export function LeadsPanel() {
     <div className="p-5 md:p-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-zinc-900">Leads</h1>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-zinc-900">Contactos</h1>
           <p className="text-[13px] text-zinc-500">
-            {content.leads.length} contactos · {unread} por ler
+            {content.leads.length} contactos · {unread} por ler · guardados neste navegador
           </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Btn
+            size="sm"
+            disabled={unread === 0}
+            onClick={() =>
+              update({ leads: content.leads.map((l) => ({ ...l, read: true })) })
+            }
+          >
+            <CheckCheck size={14} />
+            Marcar tudo como lido
+          </Btn>
+          <Btn
+            size="sm"
+            disabled={list.length === 0}
+            onClick={() => exportLeads(list)}
+            title={`Exportar ${list.length} contacto(s) para CSV`}
+          >
+            <Download size={14} />
+            Exportar CSV
+          </Btn>
         </div>
       </header>
 

@@ -11,6 +11,7 @@ import { useNextProject, useProject, useSite } from "@/admin/store";
 import type { Block as CmsBlock, CmsProject as Project } from "@/admin/types";
 import { useApp } from "@/lib/app-context";
 import { useIsMobile } from "@/lib/hooks";
+import { safeImageSrc } from "@/lib/safe-url";
 import { springs } from "@/lib/motion";
 import { useScrollSkew } from "@/lib/scroll-fx";
 import { cn } from "@/utils/cn";
@@ -146,7 +147,7 @@ function CmsBlockView({ block }: { block: CmsBlock }) {
           <figure className={cn("mx-auto", block.wide ? "max-w-[1400px]" : "max-w-[1020px]")}>
             {block.src ? (
               <img
-                src={block.src}
+                src={safeImageSrc(block.src)}
                 alt={block.alt ?? ""}
                 loading="lazy"
                 decoding="async"
@@ -165,7 +166,7 @@ function CmsBlockView({ block }: { block: CmsBlock }) {
             {(block.items ?? []).map((item, i) => (
               <figure key={`${item.src}-${i}`} className={i % 3 === 0 ? "md:col-span-2" : undefined}>
                 <img
-                  src={item.src}
+                  src={safeImageSrc(item.src)}
                   alt={item.alt ?? ""}
                   loading="lazy"
                   decoding="async"
@@ -184,7 +185,7 @@ function CmsBlockView({ block }: { block: CmsBlock }) {
           <figure className="mx-auto max-w-[1200px]">
             {block.src ? (
               <video
-                src={block.src}
+                src={safeImageSrc(block.src)}
                 poster={block.after}
                 controls
                 playsInline
@@ -222,7 +223,7 @@ function CmsBlockView({ block }: { block: CmsBlock }) {
               item.src ? (
                 <figure key={item.label}>
                   <img
-                    src={item.src}
+                    src={safeImageSrc(item.src)}
                     alt={item.label}
                     loading="lazy"
                     decoding="async"

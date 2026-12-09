@@ -23,8 +23,6 @@ const site: SiteContent = {
   email: seedSite.email,
   whatsapp: "+351000000000",
   whatsappMsg: "Olá Chelton! Vi o teu portfólio e gostaria de falar sobre um projeto.",
-  telegramToken: "",
-  telegramChatId: "",
   widgetEnabled: true,
   craftWatermark: "CRAFT",
   giantFooterText: "CHELTON MAHOZE",

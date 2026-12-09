@@ -1,5 +1,7 @@
 /** Media helpers for local captures and externally hosted images. */
 
+import { safeImageSrc } from "./safe-url";
+
 const supportsImageParams = (src: string) =>
   /^https:\/\/images\.pexels\.com\//.test(src);
 
@@ -11,10 +13,12 @@ const supportsScreenshotWidth = (src: string) =>
  * Screenshot URLs and local assets must remain unchanged.
  */
 export function imageUrl(base: string, w: number, h?: number) {
-  if (supportsScreenshotWidth(base)) {
-    return base.replace(/\/width\/\d+\//, `/width/${w}/`);
+  const safe = safeImageSrc(base);
+  if (!safe) return "";
+  if (supportsScreenshotWidth(safe)) {
+    return safe.replace(/\/width\/\d+\//, `/width/${w}/`);
   }
-  if (!supportsImageParams(base)) return base;
+  if (!supportsImageParams(safe)) return safe;
   const params = new URLSearchParams({
     auto: "compress,format",
     cs: "tinysrgb",
@@ -24,7 +28,7 @@ export function imageUrl(base: string, w: number, h?: number) {
     params.set("h", String(h));
     params.set("fit", "crop");
   }
-  return `${base}?${params.toString()}`;
+  return `${safe}?${params.toString()}`;
 }
 
 export const IMAGE_WIDTHS = [640, 960, 1280, 1600, 2000] as const;

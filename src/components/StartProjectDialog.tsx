@@ -67,7 +67,7 @@ export function StartProjectDialog({
   onClose: () => void;
 }) {
   const site = useSite();
-  const { addLead, track } = useCms();
+  const { track } = useCms();
   const { formatPrice } = useCurrency();
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -108,6 +108,19 @@ export function StartProjectDialog({
     setSent(false);
     setLeadId("");
     setSubmitError("");
+    setSelectedCategory(null);
+    setSelectedModules([]);
+    setForm({
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      projectType: "Website Completo",
+      budget: `${formatPrice(150)} – ${formatPrice(250)}`,
+      timeline: "1–2 semanas",
+      message: "",
+      website: "",
+    });
     track("cta_click", "Começar uma conversa");
     const timer = window.setTimeout(() => dialogRef.current?.focus({ preventScroll: true }), 60);
     return () => window.clearTimeout(timer);
@@ -178,7 +191,6 @@ ${form.message}`;
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error("notification_failed");
 
-      addLead({ ...form, source: "site" });
       track("lead_created", form.projectType || "—");
       setLeadId(result.leadId || "");
       setIsSubmitting(false);
@@ -314,6 +326,8 @@ ${form.message}`;
                             <input
                               type="text"
                               required
+                              name="name"
+                              autoComplete="name"
                               value={form.name}
                               onChange={(e) => set("name", e.target.value)}
                               placeholder="Seu nome"
@@ -326,6 +340,9 @@ ${form.message}`;
                             <input
                               type="email"
                               required
+                              name="email"
+                              autoComplete="email"
+                              inputMode="email"
                               value={form.email}
                               onChange={(e) => set("email", e.target.value)}
                               placeholder="seu.email@exemplo.com"
@@ -337,6 +354,9 @@ ${form.message}`;
                             <span className="eyebrow mb-1.5 block text-muted">Telefone / WhatsApp</span>
                             <input
                               type="tel"
+                              name="phone"
+                              autoComplete="tel"
+                              inputMode="tel"
                               value={form.phone}
                               onChange={(e) => set("phone", e.target.value)}
                               placeholder="+351 ... ou +258 ..."
@@ -348,6 +368,8 @@ ${form.message}`;
                             <span className="eyebrow mb-1.5 block text-muted">Nome da Empresa / Marca</span>
                             <input
                               type="text"
+                              name="company"
+                              autoComplete="organization"
                               value={form.company}
                               onChange={(e) => set("company", e.target.value)}
                               placeholder="Ex: Cafetaria Central"

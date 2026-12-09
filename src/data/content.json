@@ -12,8 +12,6 @@
     "email": "cheltonmahoze7@gmail.com",
     "whatsapp": "+351000000000",
     "whatsappMsg": "Olá Chelton! Vi o teu portfólio e gostaria de falar sobre um projeto.",
-    "telegramToken": "",
-    "telegramChatId": "",
     "widgetEnabled": true,
     "craftWatermark": "CRAFT",
     "giantFooterText": "CHELTON MAHOZE",
@@ -25,19 +23,60 @@
     "copyright": "© 2026 Chelton Mahoze",
     "status": "online",
     "nav": [
-      { "id": "work", "label": "Trabalho", "target": "work", "visible": true },
-      { "id": "about", "label": "Sobre", "target": "about", "visible": true },
-      { "id": "pricing", "label": "Serviços", "target": "pricing", "visible": true },
-      { "id": "contact", "label": "Contacto", "target": "contact", "visible": true }
+      {
+        "id": "work",
+        "label": "Trabalho",
+        "target": "work",
+        "visible": true
+      },
+      {
+        "id": "about",
+        "label": "Sobre",
+        "target": "about",
+        "visible": true
+      },
+      {
+        "id": "pricing",
+        "label": "Serviços",
+        "target": "pricing",
+        "visible": true
+      },
+      {
+        "id": "contact",
+        "label": "Contacto",
+        "target": "contact",
+        "visible": true
+      }
     ],
     "socials": [
-      { "id": "instagram", "label": "Instagram", "href": "https://instagram.com/chelton__m", "handle": "@chelton__m", "visible": true },
-      { "id": "linkedin", "label": "LinkedIn", "href": "https://www.linkedin.com/in/chelton-mahoze", "handle": "in/chelton-mahoze", "visible": true },
-      { "id": "github", "label": "GitHub", "href": "https://github.com/cheltonmahoze", "handle": "@cheltonmahoze", "visible": true }
+      {
+        "id": "instagram",
+        "label": "Instagram",
+        "href": "https://instagram.com/chelton__m",
+        "handle": "@chelton__m",
+        "visible": true
+      },
+      {
+        "id": "linkedin",
+        "label": "LinkedIn",
+        "href": "https://www.linkedin.com/in/chelton-mahoze",
+        "handle": "in/chelton-mahoze",
+        "visible": true
+      },
+      {
+        "id": "github",
+        "label": "GitHub",
+        "href": "https://github.com/cheltonmahoze",
+        "handle": "@cheltonmahoze",
+        "visible": true
+      }
     ],
     "hero": {
       "greeting": "Olá, sou o Chelton.",
-      "headline": ["UI/UX", "Designer"],
+      "headline": [
+        "UI/UX",
+        "Designer"
+      ],
       "sub": "Crio websites e produtos digitais claros, sofisticados e pensados para converter.",
       "meta": "Em Coimbra, Portugal · De Moçambique",
       "scrollLabel": "Scroll",
@@ -53,12 +92,24 @@
       "workTitle": "Algumas coisas que tenho construído."
     },
     "stats": [
-      { "value": "04", "label": "Projetos" },
-      { "value": "03", "label": "Anos" },
-      { "value": "02", "label": "Países" }
+      {
+        "value": "04",
+        "label": "Projetos"
+      },
+      {
+        "value": "03",
+        "label": "Anos"
+      },
+      {
+        "value": "02",
+        "label": "Países"
+      }
     ],
     "about": {
-      "headline": ["Curioso por natureza.", "Intencional por design."],
+      "headline": [
+        "Curioso por natureza.",
+        "Intencional por design."
+      ],
       "statement": "Criativo desde a infância, sempre fui curioso sobre a aparência, o funcionamento e a sensação das coisas.",
       "note": "Trabalho a partir de Coimbra, Portugal, com raízes em Moçambique.",
       "bio": "Criativo desde a infância, sempre fui curioso sobre a aparência, o funcionamento e a sensação das coisas."
@@ -86,8 +137,25 @@
     "skills": {
       "headline": "Ferramentas & Práticas",
       "description": "Tecnologias e metodologias que utilizo para transformar conceitos em experiências fluídas.",
-      "practice": ["UI/UX Design", "Interaction Design", "Web Design", "Design Systems", "Creative Development", "Prototipagem", "Direção de Arte"],
-      "tools": ["Figma", "React", "Next.js", "TypeScript", "Framer Motion", "GSAP", "HTML", "CSS"]
+      "practice": [
+        "UI/UX Design",
+        "Interaction Design",
+        "Web Design",
+        "Design Systems",
+        "Creative Development",
+        "Prototipagem",
+        "Direção de Arte"
+      ],
+      "tools": [
+        "Figma",
+        "React",
+        "Next.js",
+        "TypeScript",
+        "Framer Motion",
+        "GSAP",
+        "HTML",
+        "CSS"
+      ]
     },
     "process": {
       "label": "Processo",
@@ -98,34 +166,64 @@
           "index": "01",
           "title": "Descobrir",
           "text": "Alinho objetivos, público e requisitos antes de desenhar.",
-          "tags": ["Pesquisa", "Referências", "Estratégia"]
+          "tags": [
+            "Pesquisa",
+            "Referências",
+            "Estratégia"
+          ]
         },
         {
           "index": "02",
           "title": "Definir",
           "text": "Transformo a pesquisa em arquitetura, fluxos e prioridades.",
-          "tags": ["Arquitetura", "Wireframes", "Conceito"]
+          "tags": [
+            "Arquitetura",
+            "Wireframes",
+            "Conceito"
+          ]
         },
         {
           "index": "03",
           "title": "Desenhar",
           "text": "Transformo ideias em produtos digitais claros, testáveis e prontos para implementação.",
-          "tags": ["UI Design", "Design Systems", "Protótipos"]
+          "tags": [
+            "UI Design",
+            "Design Systems",
+            "Protótipos"
+          ]
         },
         {
           "index": "04",
           "title": "Entregar",
           "text": "Preparo os ficheiros, documentação e componentes para facilitar o desenvolvimento.",
-          "tags": ["Desenvolvimento", "Motion", "Detalhe"]
+          "tags": [
+            "Desenvolvimento",
+            "Motion",
+            "Detalhe"
+          ]
         }
       ]
     },
     "marquee": {
-      "craft": ["UI / UX Design", "Interaction Design", "Web Design", "Design Systems", "Motion", "Direção de Arte"],
-      "cta": ["Vamos construir algo memorável", "Diz olá", "Disponível para projetos"]
+      "craft": [
+        "UI / UX Design",
+        "Interaction Design",
+        "Web Design",
+        "Design Systems",
+        "Motion",
+        "Direção de Arte"
+      ],
+      "cta": [
+        "Vamos construir algo memorável",
+        "Diz olá",
+        "Disponível para projetos"
+      ]
     },
     "contact": {
-      "headline": ["Tens algo que", "vale a pena construir?"],
+      "headline": [
+        "Tens algo que",
+        "vale a pena construir?"
+      ],
       "text": "Trabalho com marcas, startups e equipas que precisam de uma experiência digital clara e consistente.",
       "cta": "Começar uma conversa",
       "watermark": "TALK"
@@ -282,7 +380,12 @@
     }
   ],
   "education": [
-    { "id": "ed1", "year": "2024", "title": "Design Digital", "place": "Portugal" }
+    {
+      "id": "ed1",
+      "year": "2024",
+      "title": "Design Digital",
+      "place": "Portugal"
+    }
   ],
   "seo": [
     {
@@ -339,6 +442,9 @@
   "media": [],
   "leads": [],
   "events": [],
-  "auth": { "passwordHash": "", "updatedAt": 0 },
+  "auth": {
+    "passwordHash": "",
+    "updatedAt": 0
+  },
   "activity": []
 }

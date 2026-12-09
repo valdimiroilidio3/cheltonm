@@ -8,7 +8,21 @@ import {
   type ReactNode,
 } from "react";
 import { defaultContent } from "./defaults";
-import { loadJson, saveJson, sha256, legacySha256, uid } from "./storage";
+import {
+  clearLoginFailures,
+  clearSession,
+  createPasswordRecord,
+  hasValidSession,
+  loadJson,
+  loginLockRemainingMs,
+  MIN_PASSWORD_LENGTH,
+  registerLoginFailure,
+  saveJson,
+  saveSession,
+  uid,
+  verifyPassword,
+} from "./storage";
+import { sanitizeFontDataUrl, sanitizeFontFamily } from "@/lib/safe-url";
 import { trackServerEvent } from "@/lib/analytics";
 import type {
   AnalyticsEvent,
@@ -23,6 +37,38 @@ import type {
 
 const KEY = "chelton-cms-v1";
 const SESSION_KEY = "chelton-cms-session";
+export const PUBLISH_KEY_STORAGE = "chelton-cms-key";
+
+function scrubLegacySecrets(content: Content): Content {
+  const site: Record<string, unknown> = { ...content.site };
+  delete site.telegramToken;
+  delete site.telegramChatId;
+  return { ...content, site: site as unknown as Content["site"] };
+}
+
+/**
+ * O conteúdo público nunca deve incluir dados privados do painel:
+ * hash da palavra-passe, contactos, analytics e tokens de integração.
+ */
+function publishable(c: Content) {
+  const rest: Record<string, unknown> = { ...c };
+  delete rest.auth;
+  delete rest.leads;
+  delete rest.events;
+  delete rest.activity;
+
+  const site: Record<string, unknown> = { ...c.site };
+  delete site.telegramToken;
+  delete site.telegramChatId;
+
+  return { ...rest, site };
+}
+
+export type SaveOutcome = {
+  ok: boolean;
+  message: string;
+  source?: "github" | "local" | "memory";
+};
 
 /* ------------------------------------------------------------------ */
 /* Merge defensivo: conteúdo guardado pode ser de uma versão anterior    */
@@ -84,21 +130,50 @@ interface Api {
   savedAt: number;
   hasUnsavedChanges: boolean;
   isSaving: boolean;
-  saveToBackend: () => Promise<boolean>;
+  saveToBackend: () => Promise<SaveOutcome>;
+  saveError: string;
+  clearSaveError: () => void;
+  lastSaveSource: SaveOutcome["source"] | null;
 }
 
 const Ctx = createContext<Api | null>(null);
 
 export function ContentProvider({ children }: { children: ReactNode }) {
   const [content, setContent] = useState<Content>(() =>
-    merge(defaultContent, loadJson<Partial<Content>>(KEY)),
+    scrubLegacySecrets(merge(defaultContent, loadJson<Partial<Content>>(KEY))),
   );
-  const [authed, setAuthed] = useState(
-    () => sessionStorage.getItem(SESSION_KEY) === "1",
-  );
+  const [authed, setAuthed] = useState(() => hasValidSession(SESSION_KEY));
   const [savedAt, setSavedAt] = useState(0);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [lastSaveSource, setLastSaveSource] = useState<SaveOutcome["source"] | null>(null);
+
+  /* Remove segredos legados guardados pelo painel em versões anteriores. */
+  useEffect(() => {
+    try {
+      localStorage.removeItem("chelton-gh-token");
+      localStorage.removeItem("chelton-gh-repo");
+      const saved = loadJson<Content>(KEY);
+      if (saved?.site && ("telegramToken" in saved.site || "telegramChatId" in saved.site)) {
+        saveJson(KEY, scrubLegacySecrets(merge(defaultContent, saved)));
+      }
+    } catch {
+      // Sem acesso ao armazenamento: seguir com os valores em memória.
+    }
+  }, []);
+
+  /* A sessão administrativa expira mesmo com o separador aberto. */
+  useEffect(() => {
+    if (!authed) return;
+    const timer = window.setInterval(() => {
+      if (!hasValidSession(SESSION_KEY)) {
+        clearSession(SESSION_KEY);
+        setAuthed(false);
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [authed]);
 
   /* Persistência local imediata e marcar pendências para backend */
   const persistLocal = useCallback((next: Content) => {
@@ -107,53 +182,121 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /* Função explícita e real para Salvar no Backend (API / GitHub / Vercel) */
-  const saveToBackend = useCallback(async (): Promise<boolean> => {
+  const saveToBackend = useCallback(async (): Promise<SaveOutcome> => {
     setIsSaving(true);
+    setSaveError("");
+
+    const stored = saveJson(KEY, content);
+    if (!stored) {
+      const message =
+        "O armazenamento deste navegador está cheio. Exporta uma cópia e remove media antiga.";
+      setSaveError(message);
+      setIsSaving(false);
+      return { ok: false, message };
+    }
+
     try {
-      saveJson(KEY, content);
-      const ghToken = localStorage.getItem("chelton-gh-token") || "";
-      const ghRepo = localStorage.getItem("chelton-gh-repo") || "";
-      const adminKey = sessionStorage.getItem("chelton-cms-key") || "authenticated-admin";
+      const adminKey = sessionStorage.getItem(PUBLISH_KEY_STORAGE)?.trim() || "";
+      if (!adminKey) {
+        const message =
+          "Chave de publicação em falta. Define-a em Definições antes de publicar.";
+        setSaveError(message);
+        setIsSaving(false);
+        return { ok: false, message };
+      }
 
       const res = await fetch("/api/content", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-Admin-Key": adminKey,
-          ...(ghToken ? { "X-GitHub-Token": ghToken } : {}),
-          ...(ghRepo ? { "X-GitHub-Repo": ghRepo } : {}),
         },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content: publishable(content) }),
       });
 
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.ok) {
-        setHasUnsavedChanges(false);
-        setSavedAt(Date.now());
+      const data = (await res.json().catch(() => null)) as
+        | {
+            ok?: boolean;
+            message?: string;
+            error?: string;
+            source?: string;
+            committed?: boolean;
+            local?: boolean;
+            memory?: boolean;
+          }
+        | null;
+
+      if (!res.ok || !data?.ok) {
+        const message =
+          data?.error ||
+          (res.status === 404
+            ? "O backend não está disponível neste ambiente. As alterações ficaram guardadas neste navegador."
+            : `Não foi possível publicar (${res.status}). Tenta novamente.`);
+        setSaveError(message);
         setIsSaving(false);
-        return true;
+        return { ok: false, message };
       }
-    } catch (err) {
-      console.error("Erro ao salvar no backend:", err);
+
+      const source: SaveOutcome["source"] =
+        data.committed || data.source === "github"
+          ? "github"
+          : data.memory
+            ? "memory"
+            : "local";
+
+      setHasUnsavedChanges(false);
+      setSavedAt(Date.now());
+      setLastSaveSource(source);
+      setIsSaving(false);
+
+      return {
+        ok: true,
+        source,
+        message:
+          data.message ||
+          (source === "github" ? "Publicado no site." : "Alterações guardadas."),
+      };
+    } catch {
+      const message =
+        "Sem ligação ao servidor. As alterações continuam guardadas neste navegador.";
+      setSaveError(message);
+      setIsSaving(false);
+      return { ok: false, message };
     }
-    setHasUnsavedChanges(false);
-    setSavedAt(Date.now());
-    setIsSaving(false);
-    return true;
   }, [content]);
+
+  const clearSaveError = useCallback(() => setSaveError(""), []);
+
+  /* Alterações de autenticação são locais e não contam como conteúdo por publicar. */
+  const updateAuth = useCallback((record: Content["auth"]) => {
+    setContent((prev) => {
+      const next: Content = {
+        ...prev,
+        auth: record,
+        activity: [
+          { id: uid(), at: Date.now(), text: "Palavra-passe atualizada" },
+          ...prev.activity,
+        ].slice(0, 40),
+      };
+      saveJson(KEY, next);
+      return next;
+    });
+  }, []);
+
+  /* Avisa antes de fechar/recarregar com alterações por publicar. */
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   /* Tenta carregar conteúdo do servidor remoto ao iniciar com cache busting */
   useEffect(() => {
-    const ghToken = localStorage.getItem("chelton-gh-token") || "";
-    const ghRepo = localStorage.getItem("chelton-gh-repo") || "";
-    fetch(`/api/content?t=${Date.now()}`, {
-      cache: "no-store",
-      headers: {
-        "Cache-Control": "no-cache",
-        ...(ghToken ? { "X-GitHub-Token": ghToken } : {}),
-        ...(ghRepo ? { "X-GitHub-Repo": ghRepo } : {}),
-      },
-    })
+    fetch(`/api/content?t=${Date.now()}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (data?.ok && data?.content) {
@@ -274,6 +417,12 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   /* Analytics — anónimo, local, sem cookies nem pedidos de rede */
   const track = useCallback(
     (name: EventName, label?: string, path?: string) => {
+      let referrer = "direto";
+      try {
+        referrer = document.referrer ? new URL(document.referrer).hostname : "direto";
+      } catch {
+        referrer = "direto";
+      }
       const ev: AnalyticsEvent = {
         id: uid(),
         at: Date.now(),
@@ -282,7 +431,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
         label,
         device: window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop",
         region: Intl.DateTimeFormat().resolvedOptions().timeZone || "—",
-        referrer: document.referrer ? new URL(document.referrer).hostname : "direto",
+        referrer,
       };
       apply((c) => ({ ...c, events: [ev, ...c.events].slice(0, 600) }));
       trackServerEvent({ name, label, path: ev.path, meta: { device: ev.device } });
@@ -314,52 +463,56 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  /* Auth com criptografia avançada PBKDF2 (100.000 iterações + Salt) */
+  /* Auth: PBKDF2-SHA256 com salt único por instalação + lockout de tentativas. */
   const login = useCallback(
     async (pw: string) => {
-      const pbkdfHash = await sha256(pw);
-      const legacyHash = await legacySha256(pw);
       if (!content.auth.passwordHash) return false;
+      if (loginLockRemainingMs() > 0) return false;
 
-      if (pbkdfHash === content.auth.passwordHash) {
-        sessionStorage.setItem(SESSION_KEY, "1");
-        setAuthed(true);
-        return true;
+      const result = await verifyPassword(pw, content.auth);
+      if (result === "fail") {
+        registerLoginFailure();
+        return false;
       }
 
-      if (legacyHash === content.auth.passwordHash) {
-        // Upgrade automático de hash simples para PBKDF2 militar
-        apply(
-          (c) => ({ ...c, auth: { passwordHash: pbkdfHash, updatedAt: Date.now() } }),
-          "Palavra-passe atualizada para criptografia PBKDF2"
-        );
-        sessionStorage.setItem(SESSION_KEY, "1");
-        setAuthed(true);
-        return true;
+      if (result !== "ok") {
+        // Migração transparente de hashes antigos para salt único + iterações atuais.
+        const record = await createPasswordRecord(pw);
+        updateAuth(record);
       }
 
-      return false;
+      clearLoginFailures();
+      saveSession(SESSION_KEY);
+      setAuthed(true);
+      return true;
     },
-    [content.auth.passwordHash, apply],
+    [content.auth, updateAuth],
   );
 
   const setPassword = useCallback(
     async (pw: string) => {
-      const hash = await sha256(pw);
-      apply(
-        (c) => ({ ...c, auth: { passwordHash: hash, updatedAt: Date.now() } }),
-        "Palavra-passe atualizada",
-      );
-      sessionStorage.setItem(SESSION_KEY, "1");
+      if (pw.length < MIN_PASSWORD_LENGTH) {
+        throw new Error(`A palavra-passe deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      }
+      const record = await createPasswordRecord(pw);
+      updateAuth(record);
+      clearLoginFailures();
+      saveSession(SESSION_KEY);
       setAuthed(true);
     },
-    [apply],
+    [updateAuth],
   );
 
   const logout = useCallback(() => {
-    sessionStorage.removeItem(SESSION_KEY);
+    if (
+      hasUnsavedChanges &&
+      !window.confirm("Tens alterações por publicar. Terminar sessão na mesma?")
+    ) {
+      return;
+    }
+    clearSession(SESSION_KEY);
     setAuthed(false);
-  }, []);
+  }, [hasUnsavedChanges]);
 
   /* Tokens de design aplicados ao documento */
   const d = content.design;
@@ -379,11 +532,11 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     root.classList.toggle("no-motion", !d.animations);
     root.classList.toggle("no-grain", !d.grain);
 
-    // Configuração de Fontes e Font-Family
-    const headingFont = d.fontHeading || "Geist";
-    const bodyFont = d.fontBody || "Geist";
-    const craftFont = d.fontCraftFamily || headingFont;
-    const footerFont = d.fontGiantFooterFamily || headingFont;
+    // Configuração de Fontes e Font-Family (nomes validados para evitar CSS injection)
+    const headingFont = sanitizeFontFamily(d.fontHeading, "Geist");
+    const bodyFont = sanitizeFontFamily(d.fontBody, "Geist");
+    const craftFont = sanitizeFontFamily(d.fontCraftFamily, headingFont);
+    const footerFont = sanitizeFontFamily(d.fontGiantFooterFamily, headingFont);
 
     root.style.setProperty("--font-heading", headingFont);
     root.style.setProperty("--font-body", bodyFont);
@@ -391,7 +544,9 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--font-giant-footer", footerFont);
 
     // Injeção de Fonte Personalizada por Upload (@font-face)
-    if (d.customFontName && d.customFontDataUrl) {
+    const customFontName = sanitizeFontFamily(d.customFontName, "");
+    const customFontDataUrl = sanitizeFontDataUrl(d.customFontDataUrl);
+    if (customFontName && customFontDataUrl) {
       let fontStyleEl = document.getElementById("custom-uploaded-font-style");
       if (!fontStyleEl) {
         fontStyleEl = document.createElement("style");
@@ -400,13 +555,15 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       }
       fontStyleEl.textContent = `
         @font-face {
-          font-family: '${d.customFontName}';
-          src: url('${d.customFontDataUrl}') format('woff2'), url('${d.customFontDataUrl}') format('woff'), url('${d.customFontDataUrl}') format('truetype');
+          font-family: '${customFontName}';
+          src: url('${customFontDataUrl}') format('woff2');
           font-weight: normal;
           font-style: normal;
           font-display: swap;
         }
       `;
+    } else {
+      document.getElementById("custom-uploaded-font-style")?.remove();
     }
   }, [
     d.bg, d.fg, d.muted, d.accent, d.radius,
@@ -442,12 +599,16 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       hasUnsavedChanges,
       isSaving,
       saveToBackend,
+      saveError,
+      clearSaveError,
+      lastSaveSource,
     }),
     [
       content, update, patchSite, saveProject, deleteProject, saveTestimonial,
       deleteTestimonial, addLead, addMedia, removeMedia, track, resetAll,
       exportJson, importJson, authed, login, setPassword, logout, savedAt,
-      hasUnsavedChanges, isSaving, saveToBackend,
+      hasUnsavedChanges, isSaving, saveToBackend, saveError, clearSaveError,
+      lastSaveSource,
     ],
   );
 

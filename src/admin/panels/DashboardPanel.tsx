@@ -1,19 +1,51 @@
-import { ArrowUpRight, Circle } from "lucide-react";
+import {
+  ArrowUpRight,
+  Circle,
+  CreditCard,
+  FolderPlus,
+  Inbox,
+  Info,
+  Settings2,
+} from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { SITE_URL } from "@/components/Seo";
 import { cn } from "@/utils/cn";
 import { ADMIN_BASE_PATH } from "../routes";
 import { formatDate } from "../storage";
 import { useCms } from "../store";
-import { Badge, Btn, Card, Empty, StatCard } from "../ui";
+import { Badge, Card, Empty, StatCard } from "../ui";
 
 const DAY = 86400000;
 
 function Bars({ data }: { data: { label: string; value: number }[] }) {
   const max = Math.max(1, ...data.map((d) => d.value));
+  const total = data.reduce((sum, d) => sum + d.value, 0);
+
+  if (total === 0) {
+    return (
+      <div
+        className="flex h-32 items-center justify-center rounded-lg border border-dashed border-zinc-200 px-4 text-center"
+        role="img"
+        aria-label="Sem visualizações nos últimos 7 dias"
+      >
+        <p className="text-[13px] text-zinc-400">
+          Sem visitas nos últimos 7 dias. Os dados aparecem assim que o site for visitado neste
+          navegador.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-32 items-end gap-1.5">
+    <div
+      className="flex h-32 items-end gap-1.5"
+      role="img"
+      aria-label={`Visualizações dos últimos 7 dias: ${data
+        .map((d) => `${d.label} ${d.value}`)
+        .join(", ")}`}
+    >
       {data.map((d, i) => (
         <div key={d.label} className="flex flex-1 flex-col items-center gap-1.5">
           <motion.div
@@ -57,7 +89,7 @@ function Split({ items }: { items: { label: string; value: number }[] }) {
 }
 
 export function DashboardPanel() {
-  const { content, patchSite } = useCms();
+  const { content, patchSite, savedAt, hasUnsavedChanges, lastSaveSource } = useCms();
   const ev = content.events;
 
   const stats = useMemo(() => {
@@ -112,12 +144,12 @@ export function DashboardPanel() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="https://cheltonmahoze.vercel.app"
+            href={SITE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-[13px] font-medium text-zinc-800 hover:bg-zinc-50 shadow-xs"
           >
-            <span>Ver Site Ao Vivo</span> <ArrowUpRight size={14} />
+            <span>Ver site ao vivo</span> <ArrowUpRight size={14} />
           </a>
           <button
             type="button"
@@ -135,43 +167,64 @@ export function DashboardPanel() {
         </div>
       </header>
 
-      {/* Ações Rápidas de Alta Performance */}
-      <div className="mb-6 flex flex-wrap gap-2.5 rounded-xl border border-zinc-200 bg-white p-3 shadow-xs">
+      {/* Ações rápidas */}
+      <div className="mb-6 flex flex-wrap items-center gap-2.5 rounded-xl border border-zinc-200 bg-white p-3 shadow-xs">
         <Link
           to={`${ADMIN_BASE_PATH}/projects`}
           className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3.5 py-2 text-[13px] font-medium text-white transition-transform active:scale-95 hover:bg-zinc-800"
         >
-          <span>+ Criar Novo Projeto</span>
+          <FolderPlus size={14} />
+          Novo projeto
         </Link>
         <Link
           to={`${ADMIN_BASE_PATH}/pricing`}
           className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-[13px] font-medium text-zinc-800 transition-colors hover:bg-zinc-100"
         >
-          <span>💰 Gerir Preços & Pacotes</span>
+          <CreditCard size={14} />
+          Preços e pacotes
         </Link>
         <Link
           to={`${ADMIN_BASE_PATH}/leads`}
           className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-[13px] font-medium text-zinc-800 transition-colors hover:bg-zinc-100"
         >
-          <span>📩 Contactos ({newLeads} novos)</span>
+          <Inbox size={14} />
+          Contactos
+          {newLeads > 0 && (
+            <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+              {newLeads}
+            </span>
+          )}
         </Link>
         <Link
           to={`${ADMIN_BASE_PATH}/settings`}
           className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-[13px] font-medium text-zinc-800 transition-colors hover:bg-zinc-100"
         >
-          <span>⚙️ Definições & Telegram</span>
+          <Settings2 size={14} />
+          Definições
         </Link>
       </div>
 
+      <p className="mb-3 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-zinc-400">
+        <Info size={13} className="mt-px shrink-0" />
+        <span>
+          As métricas abaixo são recolhidas apenas neste navegador. Visitas de outros
+          dispositivos e visitantes reais não aparecem aqui.
+        </span>
+      </p>
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Visualizações" value={stats.views} sub="desde sempre" accent />
+        <StatCard label="Visualizações" value={stats.views} sub="neste navegador" accent />
         <StatCard label="Contactos" value={content.leads.length} sub={`${newLeads} novos`} />
         <StatCard label="Cliques no CTA" value={stats.ctas} sub="“Começar uma conversa”" />
         <StatCard label="Conversão" value={`${stats.conversion}%`} sub="visitas → contactos" />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card title="Últimos 7 dias" desc="Visualizações de página" className="lg:col-span-2">
+        <Card
+          title="Últimos 7 dias"
+          desc="Visualizações de página registadas neste navegador"
+          className="lg:col-span-2"
+        >
           <Bars data={stats.days} />
         </Card>
         <Card title="Dispositivos">
@@ -197,14 +250,7 @@ export function DashboardPanel() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card
-          title="Projetos mais vistos"
-          right={
-            <Btn size="sm" onClick={() => undefined} className="pointer-events-none opacity-0">
-              .
-            </Btn>
-          }
-        >
+        <Card title="Projetos mais vistos">
           {stats.topProjects.length === 0 ? (
             <Empty title="Sem visitas registadas" hint="Os dados aparecem à medida que o site é visitado." />
           ) : (
@@ -254,13 +300,31 @@ export function DashboardPanel() {
           </Link>
         </div>
         <div className="rounded-xl border border-zinc-200 bg-white p-4">
-          <p className="text-[12px] uppercase tracking-[0.08em] text-zinc-400">Estado</p>
-          <div className="mt-2">
+          <p className="text-[12px] uppercase tracking-[0.08em] text-zinc-400">Publicação</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={online ? "green" : "amber"}>{online ? "Online" : "Manutenção"}</Badge>
+            <Badge tone={hasUnsavedChanges ? "amber" : savedAt ? "green" : "zinc"}>
+              {hasUnsavedChanges ? "Por publicar" : savedAt ? "Publicado" : "Sem publicação"}
+            </Badge>
           </div>
-          <Link to="/" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-zinc-900">
-            Ver o site <ArrowUpRight size={14} />
-          </Link>
+          <p className="mt-2 text-[12px] leading-relaxed text-zinc-500">
+            {hasUnsavedChanges
+              ? "As alterações estão guardadas apenas neste navegador."
+              : savedAt
+                ? `${lastSaveSource === "github" ? "Site atualizado" : "Guardado localmente"} · ${new Intl.DateTimeFormat(
+                    "pt-PT",
+                    { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" },
+                  ).format(savedAt)}`
+                : "Ainda não publicaste alterações."}
+          </p>
+          <a
+            href={SITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-zinc-900"
+          >
+            Abrir o site <ArrowUpRight size={14} />
+          </a>
         </div>
       </div>
     </div>

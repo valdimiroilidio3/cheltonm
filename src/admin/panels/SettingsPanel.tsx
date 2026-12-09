@@ -1,7 +1,8 @@
 import { Check, Download, Eye, EyeOff, Plus, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
-import { uid } from "../storage";
-import { useCms } from "../store";
+import { cn } from "@/utils/cn";
+import { MIN_PASSWORD_LENGTH, uid } from "../storage";
+import { PUBLISH_KEY_STORAGE, useCms } from "../store";
 import type { SocialItem } from "../types";
 import { Badge, Btn, Card, Field, ImagePicker, Input, Toggle } from "../ui";
 
@@ -20,27 +21,53 @@ function usage() {
 }
 
 export function SettingsPanel() {
-  const { content, patchSite, update, exportJson, importJson, resetAll, setPassword, logout, savedAt } =
-    useCms();
+  const {
+    content,
+    patchSite,
+    update,
+    exportJson,
+    importJson,
+    resetAll,
+    setPassword,
+    logout,
+    savedAt,
+    hasUnsavedChanges,
+  } = useCms();
   const s = content.site;
   const fileRef = useRef<HTMLInputElement>(null);
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [msg, setMsg] = useState("");
+  const [publishKey, setPublishKey] = useState(
+    () => sessionStorage.getItem(PUBLISH_KEY_STORAGE) || "",
+  );
 
   const setSocial = (id: string, patch: Partial<SocialItem>) =>
     patchSite({ socials: s.socials.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
 
   const used = usage();
   const pct = Math.min(100, (used / (5 * 1024 * 1024)) * 100);
+  const meterTone = pct > 95 ? "bg-red-500" : pct > 80 ? "bg-amber-500" : "bg-zinc-900";
+  const savedLabel = hasUnsavedChanges
+    ? "Alterações guardadas neste navegador, por publicar."
+    : savedAt
+      ? "Sem alterações por publicar."
+      : "Ainda sem publicação.";
 
   return (
     <div className="p-5 md:p-8">
       <header className="mb-6">
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-zinc-900">Definições</h1>
-        <p className="text-[13px] text-zinc-500">
-          Perfil, ligações, segurança e dados.
-          {savedAt > 0 && <span className="ml-2 text-emerald-600">Guardado automaticamente</span>}
+        <p className="mt-0.5 text-[13px] text-zinc-500">
+          Perfil, ligações, segurança e dados.{" "}
+          <span
+            className={cn(
+              "font-medium",
+              hasUnsavedChanges ? "text-amber-600" : savedAt ? "text-emerald-600" : "text-zinc-400",
+            )}
+          >
+            {savedLabel}
+          </span>
         </p>
       </header>
 
@@ -125,7 +152,10 @@ export function SettingsPanel() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card title="Segurança" desc="Acesso ao painel de administração.">
           <div className="flex flex-col gap-4">
-            <Field label="Nova palavra-passe">
+            <Field
+              label="Nova palavra-passe"
+              hint={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres. Guardada com PBKDF2 e salt único.`}
+            >
               <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="••••••••" />
             </Field>
             <Field label="Confirmar">
@@ -134,13 +164,20 @@ export function SettingsPanel() {
             <div className="flex flex-wrap items-center gap-2">
               <Btn
                 variant="primary"
-                disabled={pw.length < 4 || pw !== pw2}
+                disabled={pw.length < MIN_PASSWORD_LENGTH || pw !== pw2}
                 onClick={async () => {
-                  await setPassword(pw);
-                  setPw("");
-                  setPw2("");
-                  setMsg("Palavra-passe atualizada.");
-                  window.setTimeout(() => setMsg(""), 2500);
+                  try {
+                    await setPassword(pw);
+                    setPw("");
+                    setPw2("");
+                    setMsg("Palavra-passe atualizada.");
+                    window.setTimeout(() => setMsg(""), 2500);
+                  } catch (error) {
+                    setMsg("");
+                    window.alert(
+                      error instanceof Error ? error.message : "Não foi possível atualizar a palavra-passe.",
+                    );
+                  }
                 }}
               >
                 Atualizar
@@ -154,9 +191,9 @@ export function SettingsPanel() {
               )}
             </div>
             <div className="rounded-lg bg-amber-50 p-3 text-[12px] leading-relaxed text-amber-800">
-              O painel corre inteiramente no teu navegador. A palavra-passe protege o acesso neste
-              dispositivo — para um portfólio publicado, coloca o painel atrás de autenticação no
-              servidor antes de o expor.
+              O painel corre inteiramente no teu navegador e a sessão expira automaticamente ao fim
+              de 2 horas. A palavra-passe protege o acesso neste dispositivo; a publicação no site
+              é protegida separadamente pela chave de API do servidor.
             </div>
           </div>
         </Card>
@@ -169,7 +206,7 @@ export function SettingsPanel() {
                 <span className="tabular-nums text-zinc-900">{pct.toFixed(0)}%</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-zinc-100">
-                <div className="h-full rounded-full bg-zinc-900" style={{ width: `${pct}%` }} />
+                <div className={cn("h-full rounded-full", meterTone)} style={{ width: `${pct}%` }} />
               </div>
               <p className="mt-1.5 text-[12px] text-zinc-400">
                 {(used / 1024).toFixed(0)} KB de ~5 MB. As imagens da biblioteca ficam em IndexedDB,
@@ -228,29 +265,26 @@ export function SettingsPanel() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card title="📩 Notificações Telegram (Leads Instantâneos)" desc="Recebe no teu telemóvel assim que um cliente preencher o formulário de contacto.">
+        <Card title="Notificações" desc="Os leads são entregues por canais configurados apenas no servidor.">
           <div className="flex flex-col gap-4">
-            <Field label="Telegram Bot Token" hint="Criado via @BotFather no Telegram">
-              <Input
-                value={s.telegramToken || ""}
-                onChange={(e) => patchSite({ telegramToken: e.target.value })}
-                placeholder="ex: 7890123456:AAFd..."
-              />
-            </Field>
-            <Field label="Telegram Chat ID" hint="Obtido via @userinfobot ou envio para o bot">
-              <Input
-                value={s.telegramChatId || ""}
-                onChange={(e) => patchSite({ telegramChatId: e.target.value })}
-                placeholder="ex: 123456789"
-              />
-            </Field>
             <div className="rounded-lg bg-zinc-50 border border-zinc-200/80 p-3 text-[12px] leading-relaxed text-zinc-600">
-              💡 <strong>Como ativar:</strong> Cria um bot com o <code>@BotFather</code> no Telegram e copia o Token. Depois, envia uma mensagem ao bot e insere o teu Chat ID. Assim que alguém submeter um projeto, recebes notificação em segundos!
+              <strong className="text-zinc-800">Telegram, email e webhooks</strong> são configurados
+              nas variáveis de ambiente da Vercel (<code>TELEGRAM_BOT_TOKEN</code>,{" "}
+              <code>TELEGRAM_CHAT_ID</code>, <code>RESEND_API_KEY</code> e{" "}
+              <code>NOTIFICATION_WEBHOOK_URL</code>). Nenhum token é guardado neste navegador nem
+              enviado ao frontend.
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-zinc-200 p-3">
+              <div>
+                <p className="text-[14px] font-medium text-zinc-900">Entrega de leads</p>
+                <p className="text-[12px] text-zinc-500">Processada pela função serverless</p>
+              </div>
+              <Badge tone="blue">Via ENV</Badge>
             </div>
           </div>
         </Card>
 
-        <Card title="💬 Widget Flutuante de Agendamento & WhatsApp" desc="Configurações do botão flutuante no canto inferior do site.">
+        <Card title="Widget de WhatsApp" desc="Configurações do botão flutuante no canto inferior do site.">
           <div className="flex flex-col gap-4">
             <Toggle
               checked={s.widgetEnabled !== false}
@@ -270,31 +304,45 @@ export function SettingsPanel() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card title="🚀 Backend & Sincronização GitHub (Deploy Automático)" desc="Guarda alterações diretamente no repositório GitHub para atualizar o site de todos os visitantes na Vercel.">
+        <Card
+          title="Publicação segura"
+          desc="Autentica o pedido de publicação no servidor. A chave fica apenas nesta sessão do navegador."
+        >
           <div className="flex flex-col gap-4">
-            <Field label="GitHub Personal Access Token (PAT)" hint="Cria em github.com/settings/tokens (Permissão: Contents read/write)">
+            <Field
+              label="Chave de publicação (ADMIN_API_KEY)"
+              hint="Tem de coincidir com a variável ADMIN_API_KEY configurada na Vercel (32+ caracteres)."
+            >
               <Input
                 type="password"
-                value={localStorage.getItem("chelton-gh-token") || ""}
+                value={publishKey}
                 onChange={(e) => {
-                  localStorage.setItem("chelton-gh-token", e.target.value.trim());
-                  window.dispatchEvent(new Event("storage"));
+                  const value = e.target.value.trim();
+                  setPublishKey(value);
+                  try {
+                    if (value) sessionStorage.setItem(PUBLISH_KEY_STORAGE, value);
+                    else sessionStorage.removeItem(PUBLISH_KEY_STORAGE);
+                  } catch {
+                    // sem sessionStorage a chave fica apenas em memória
+                  }
                 }}
-                placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                placeholder="••••••••••••••••••••••••••••••••"
+                autoComplete="off"
               />
             </Field>
-            <Field label="Repositório GitHub (owner/repo)" hint="Nome do teu repositório na GitHub">
-              <Input
-                value={localStorage.getItem("chelton-gh-repo") || "cheltonmahoze/chelton-uiux-designer-portfolio"}
-                onChange={(e) => {
-                  localStorage.setItem("chelton-gh-repo", e.target.value.trim());
-                  window.dispatchEvent(new Event("storage"));
-                }}
-                placeholder="cheltonmahoze/chelton-uiux-designer-portfolio"
-              />
-            </Field>
+            <div className="flex items-center gap-2">
+              <Badge tone={publishKey.length >= 32 ? "green" : "zinc"}>
+                {publishKey.length >= 32 ? "Chave definida" : "Chave em falta"}
+              </Badge>
+              <span className="text-[12px] text-zinc-500">
+                Sem esta chave o botão Publicar é recusado pelo servidor.
+              </span>
+            </div>
             <div className="rounded-lg bg-zinc-50 border border-zinc-200/80 p-3 text-[12px] leading-relaxed text-zinc-600">
-              ⚡ <strong>Como funciona:</strong> Sempre que fazes uma alteração no painel, o backend Serverless envia um commit automático para o repositório no GitHub. A Vercel deteta o commit e faz a atualização do site automaticamente para todos os visitantes!
+              <strong className="text-zinc-800">Como funciona:</strong> ao publicar, o backend
+              serverless autentica a chave e faz um commit de{" "}
+              <code>src/data/content.json</code>. O token do GitHub e o repositório ficam apenas nas
+              variáveis de ambiente do servidor.
             </div>
           </div>
         </Card>
@@ -304,9 +352,9 @@ export function SettingsPanel() {
             <div className="flex items-center justify-between rounded-lg border border-zinc-200 p-3">
               <div>
                 <p className="text-[14px] font-medium text-zinc-900">GitHub Backend</p>
-                <p className="text-[12px] text-zinc-500">{localStorage.getItem("chelton-gh-token") ? "Ativo (Commits)" : "Configurado via ENV"}</p>
+                <p className="text-[12px] text-zinc-500">Credenciais no servidor (ENV)</p>
               </div>
-              <Badge tone="green">Ativo</Badge>
+              <Badge tone="blue">Via ENV</Badge>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-zinc-200 p-3">
               <div>
@@ -318,9 +366,9 @@ export function SettingsPanel() {
             <div className="flex items-center justify-between rounded-lg border border-zinc-200 p-3">
               <div>
                 <p className="text-[14px] font-medium text-zinc-900">Telegram Bot</p>
-                <p className="text-[12px] text-zinc-500">{s.telegramToken ? "Configurado" : "Pendente"}</p>
+                <p className="text-[12px] text-zinc-500">Configurado no servidor (ENV)</p>
               </div>
-              <Badge tone={s.telegramToken ? "green" : "zinc"}>{s.telegramToken ? "Ativo" : "Inativo"}</Badge>
+              <Badge tone="blue">Via ENV</Badge>
             </div>
           </div>
           <Btn
