@@ -11,7 +11,7 @@ import {
   rateLimit,
   sanitizeContentInput,
   setCors,
-} from "./_security";
+} from "./_security.js";
 
 const FILE_PATH = "src/data/content.json";
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;

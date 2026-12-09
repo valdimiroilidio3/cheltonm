@@ -153,7 +153,7 @@ export async function queryTraffic(days: number): Promise<TrafficReport> {
   const sinceIso = since.toISOString();
 
   const [totalsRows, dailyRows, pageRows, projectRows, deviceRows, sourceRows, countryRows, vitalRows] =
-    await Promise.all([
+    (await Promise.all([
       sql`
         SELECT
           count(*) FILTER (WHERE name = 'pageview')::int AS pageviews,
@@ -222,7 +222,16 @@ export async function queryTraffic(days: number): Promise<TrafficReport> {
         FROM analytics_events
         WHERE ts >= ${sinceIso} AND value IS NOT NULL
       `,
-    ]);
+    ])) as [
+      Record<string, unknown>[],
+      Record<string, unknown>[],
+      Record<string, unknown>[],
+      Record<string, unknown>[],
+      Record<string, unknown>[],
+      Record<string, unknown>[],
+      Record<string, unknown>[],
+      Record<string, unknown>[],
+    ];
 
   const totals = (totalsRows[0] || {}) as Record<string, unknown>;
   const pageviews = num(totals.pageviews);

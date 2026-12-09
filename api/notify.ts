@@ -12,7 +12,7 @@ import {
   sameOrigin,
   setCors,
   validLead,
-} from "./_security";
+} from "./_security.js";
 
 type Delivery = { channel: string; ok: boolean };
 

@@ -15,8 +15,8 @@ import {
   safeSessionId,
   sameOrigin,
   setCors,
-} from "./_security";
-import { hasDatabase, persistEvent, queryTraffic } from "./_db";
+} from "./_security.js";
+import { hasDatabase, persistEvent, queryTraffic } from "./_db.js";
 
 const ALLOWED_EVENTS = new Set([
   "pageview", "project_view", "cta_click", "link_click", "lead_created",
@@ -120,7 +120,7 @@ export default async function handler(req: any, res: any) {
       name,
       path,
       label: clean(body.label, 120),
-      value: safeNumber(body.value),
+      value: safeNumber(body.value) ?? null,
       unit: clean(body.unit, 16),
       sessionId: safeSessionId(body.sessionId),
       timestamp: clampTimestamp(body.timestamp),
