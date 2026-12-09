@@ -30,6 +30,8 @@ export function SettingsPanel() {
     resetAll,
     setPassword,
     logout,
+    refreshTraffic,
+    refreshLeads,
     savedAt,
     hasUnsavedChanges,
   } = useCms();
@@ -324,6 +326,12 @@ export function SettingsPanel() {
                     else sessionStorage.removeItem(PUBLISH_KEY_STORAGE);
                   } catch {
                     // sem sessionStorage a chave fica apenas em memória
+                  }
+                }}
+                onBlur={() => {
+                  if (publishKey.length >= 32) {
+                    void refreshTraffic();
+                    void refreshLeads();
                   }
                 }}
                 placeholder="••••••••••••••••••••••••••••••••"
