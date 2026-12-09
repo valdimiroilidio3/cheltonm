@@ -525,6 +525,22 @@ test("lista de contactos exige chave de administração", async () => {
       assert.equal(res.statusCode, 401);
     },
   );
+
+  await withEnv(
+    { NODE_ENV: "test", VERCEL: undefined, ADMIN_API_KEY: "a".repeat(64) },
+    async () => {
+      const res = mockRes();
+      await leads.default(
+        {
+          method: "DELETE",
+          headers: { origin: "http://localhost:5174", "x-admin-key": "a".repeat(64) },
+          query: {},
+        },
+        res,
+      );
+      assert.equal(res.statusCode, 400);
+    },
+  );
 });
 
 test("hasDatabase só aceita connection strings postgres", async () => {

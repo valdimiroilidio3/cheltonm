@@ -173,8 +173,7 @@ export async function persistLead(lead: StoredLead) {
   return true;
 }
 
-export async function queryLeads(limit = 200): Promise<StoredLead[]> {
-  const sql = sqlClient();
+export async function queryLeads(limit = 200): Promise<StoredLead[]> {  const sql = sqlClient();
   await ensureSchema();
   const max = Math.min(500, Math.max(1, Math.round(limit)));
   const rows = (await sql`
@@ -198,6 +197,14 @@ export async function queryLeads(limit = 200): Promise<StoredLead[]> {
     source: String(row.source ?? "site"),
     country: String(row.country ?? ""),
   }));
+}
+
+export async function deleteLead(id: string) {
+  if (!hasDatabase()) return false;
+  await ensureSchema();
+  const sql = sqlClient();
+  await sql`DELETE FROM leads WHERE id = ${id}`;
+  return true;
 }
 
 function num(value: unknown) {

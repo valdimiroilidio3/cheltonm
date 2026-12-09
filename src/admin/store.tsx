@@ -144,6 +144,7 @@ interface Api {
   refreshTraffic: (days?: number) => Promise<void>;
   leadsStatus: TrafficStatus;
   refreshLeads: () => Promise<void>;
+  removeLead: (id: string) => Promise<void>;
 }
 
 const Ctx = createContext<Api | null>(null);
@@ -576,6 +577,28 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     if (authed) void refreshLeads();
   }, [authed, refreshLeads]);
 
+  /* Apagar remove do painel e, se veio do servidor, também do Neon. */
+  const removeLead = useCallback(async (id: string) => {
+    setContent((prev) => {
+      const next: Content = { ...prev, leads: prev.leads.filter((lead) => lead.id !== id) };
+      saveJson(KEY, next);
+      return next;
+    });
+
+    if (!id.startsWith("lead_")) return;
+    const adminKey = sessionStorage.getItem(PUBLISH_KEY_STORAGE)?.trim() || "";
+    if (!adminKey) return;
+
+    try {
+      await fetch(`/api/leads?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { "X-Admin-Key": adminKey },
+      });
+    } catch {
+      /* se falhar, o contacto reaparece na próxima sincronização */
+    }
+  }, []);
+
   useEffect(() => {
     if (!authed) return;
     const timer = window.setInterval(() => {
@@ -761,6 +784,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       refreshTraffic,
       leadsStatus,
       refreshLeads,
+      removeLead,
     }),
     [
       content, update, patchSite, saveProject, deleteProject, saveTestimonial,
@@ -768,7 +792,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       exportJson, importJson, authed, login, setPassword, logout, savedAt,
       hasUnsavedChanges, isSaving, saveToBackend, saveError, clearSaveError,
       lastSaveSource, traffic, trafficStatus, trafficError, refreshTraffic,
-      leadsStatus, refreshLeads,
+      leadsStatus, refreshLeads, removeLead,
     ],
   );
 

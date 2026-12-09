@@ -44,7 +44,7 @@ function exportLeads(leads: Lead[]) {
 }
 
 export function LeadsPanel() {
-  const { content, update, leadsStatus, refreshLeads } = useCms();
+  const { content, update, leadsStatus, refreshLeads, removeLead } = useCms();
   const [filter, setFilter] = useState<"all" | LeadStage>("all");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -195,7 +195,7 @@ export function LeadsPanel() {
                     aria-label="Eliminar"
                     onClick={() => {
                       if (!confirm("Eliminar este contacto?")) return;
-                      update({ leads: content.leads.filter((l) => l.id !== active.id) });
+                      void removeLead(active.id);
                       setOpenId(null);
                     }}
                   >
