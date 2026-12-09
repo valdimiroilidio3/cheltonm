@@ -30,6 +30,7 @@ async function loadModules() {
         "api/content.ts",
         "api/analytics.ts",
         "api/leads.ts",
+        "api/password-reset.ts",
         "src/lib/safe-url.ts",
         "src/admin/storage.ts",
       ],
@@ -52,6 +53,7 @@ async function loadModules() {
       content: await load("api/content"),
       analytics: await load("api/analytics"),
       leads: await load("api/leads"),
+      reset: await load("api/password-reset"),
       safeUrl: await load("src/lib/safe-url"),
       storage: await load("src/admin/storage"),
     };
@@ -109,7 +111,7 @@ function withEnv(values, fn) {
   }
 }
 
-const { dir, security, db, content, analytics, leads, safeUrl, storage } = await loadModules();
+const { dir, security, db, content, analytics, leads, reset, safeUrl, storage } = await loadModules();
 
 /* ------------------------------------------------------------------ */
 /* Sanitização de conteúdo                                             */
@@ -543,8 +545,58 @@ test("lista de contactos exige chave de administração", async () => {
   );
 });
 
-test("hasDatabase só aceita connection strings postgres", async () => {
-  await withEnv({ DATABASE_URL: "" }, async () => {
+test("reposição de palavra-passe exige chave e token de uso único", async () => {
+  const origin = "http://localhost:5174";
+
+  await withEnv({ NODE_ENV: "test", VERCEL: undefined, ADMIN_API_KEY: "", DATABASE_URL: "" }, async () => {
+    const res = mockRes();
+    await reset.default({ method: "POST", headers: { origin }, body: {}, query: {} }, res);
+    assert.equal(res.statusCode, 503);
+  });
+
+  await withEnv(
+    { NODE_ENV: "test", VERCEL: undefined, ADMIN_API_KEY: "b".repeat(64), DATABASE_URL: "" },
+    async () => {
+      const denied = mockRes();
+      await reset.default(
+        { method: "POST", headers: { origin, "x-admin-key": "c".repeat(64) }, body: {}, query: {} },
+        denied,
+      );
+      assert.equal(denied.statusCode, 401);
+
+      const issued = mockRes();
+      await reset.default(
+        { method: "POST", headers: { origin, "x-admin-key": "b".repeat(64) }, body: {}, query: {} },
+        issued,
+      );
+      assert.equal(issued.statusCode, 200);
+      assert.equal(typeof issued.body.token, "string");
+
+      const consumed = mockRes();
+      await reset.default(
+        { method: "POST", headers: { origin }, body: { token: issued.body.token }, query: {} },
+        consumed,
+      );
+      assert.equal(consumed.statusCode, 200);
+
+      const reused = mockRes();
+      await reset.default(
+        { method: "POST", headers: { origin }, body: { token: issued.body.token }, query: {} },
+        reused,
+      );
+      assert.equal(reused.statusCode, 401);
+
+      const tampered = mockRes();
+      await reset.default(
+        { method: "POST", headers: { origin }, body: { token: `${issued.body.token}x` }, query: {} },
+        tampered,
+      );
+      assert.equal(tampered.statusCode, 401);
+    },
+  );
+});
+
+test("hasDatabase só aceita connection strings postgres", async () => {  await withEnv({ DATABASE_URL: "" }, async () => {
     assert.equal(db.hasDatabase(), false);
   });
   await withEnv({ DATABASE_URL: "https://example.com/db" }, async () => {

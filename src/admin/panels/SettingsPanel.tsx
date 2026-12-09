@@ -194,8 +194,9 @@ export function SettingsPanel() {
             </div>
             <div className="rounded-lg bg-amber-50 p-3 text-[12px] leading-relaxed text-amber-800">
               O painel corre inteiramente no teu navegador e a sessão expira automaticamente ao fim
-              de 2 horas. A palavra-passe protege o acesso neste dispositivo; a publicação no site
-              é protegida separadamente pela chave de API do servidor.
+              de 2 horas. Esta palavra-passe protege o acesso neste dispositivo; a barreira real de
+              publicação é a chave ADMIN_API_KEY. Se a esqueceres, usa{" "}
+              <strong>Repor palavra-passe</strong> no ecrã de entrada com essa chave.
             </div>
           </div>
         </Card>

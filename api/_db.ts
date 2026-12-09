@@ -120,6 +120,11 @@ const SCHEMA = [
      received_at timestamptz NOT NULL DEFAULT now()
    )`,
   `CREATE INDEX IF NOT EXISTS leads_created_at_idx ON leads (created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS password_resets (
+     id text PRIMARY KEY,
+     expires_at timestamptz NOT NULL,
+     used_at timestamptz
+   )`,
 ];
 
 function ensureSchema(): Promise<void> {
@@ -205,6 +210,29 @@ export async function deleteLead(id: string) {
   const sql = sqlClient();
   await sql`DELETE FROM leads WHERE id = ${id}`;
   return true;
+}
+
+/** Guarda um token de reposição para garantir uso único. */
+export async function storeReset(id: string, expiresAt: string) {
+  if (!hasDatabase()) return false;
+  await ensureSchema();
+  const sql = sqlClient();
+  await sql`INSERT INTO password_resets (id, expires_at) VALUES (${id}, ${expiresAt})`;
+  return true;
+}
+
+/** Marca o token como usado. Devolve false se já foi usado ou expirou. */
+export async function consumeReset(id: string) {
+  if (!hasDatabase()) return false;
+  await ensureSchema();
+  const sql = sqlClient();
+  const rows = (await sql`
+    UPDATE password_resets
+    SET used_at = now()
+    WHERE id = ${id} AND used_at IS NULL AND expires_at > now()
+    RETURNING id
+  `) as Record<string, unknown>[];
+  return rows.length > 0;
 }
 
 function num(value: unknown) {

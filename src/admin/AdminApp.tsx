@@ -10,6 +10,7 @@ import {
   EyeOff,
   Image as ImageIcon,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   Loader2,
   Lock,
@@ -52,7 +53,7 @@ import { SettingsPanel } from "./panels/SettingsPanel";
 import { useApp } from "@/lib/app-context";
 import { ADMIN_BASE_PATH } from "./routes";
 import { loginLockRemainingMs, MIN_PASSWORD_LENGTH } from "./storage";
-import { useCms } from "./store";
+import { PUBLISH_KEY_STORAGE, useCms } from "./store";
 import { Btn } from "./ui";
 
 /* ------------------------------------------------------------------ */
@@ -64,6 +65,96 @@ function Login() {
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+
+  /* Reposição: a chave ADMIN_API_KEY é validada no servidor e trocada por um
+     token de uso único. Só depois é possível definir uma nova palavra-passe. */
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetKey, setResetKey] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [resetExp, setResetExp] = useState(0);
+  const [newPw, setNewPw] = useState("");
+  const [newPw2, setNewPw2] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetErr, setResetErr] = useState("");
+
+  const closeReset = () => {
+    setResetOpen(false);
+    setResetKey("");
+    setResetToken("");
+    setResetExp(0);
+    setNewPw("");
+    setNewPw2("");
+    setResetErr("");
+  };
+
+  const requestReset = async () => {
+    setResetBusy(true);
+    setResetErr("");
+    try {
+      const res = await fetch("/api/password-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Admin-Key": resetKey.trim() },
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok?: boolean; token?: string; expiresAt?: number; error?: string }
+        | null;
+      if (!res.ok || !data?.ok || typeof data.token !== "string") {
+        throw new Error(data?.error || "Não foi possível autorizar a reposição.");
+      }
+      setResetToken(data.token);
+      setResetExp(typeof data.expiresAt === "number" ? data.expiresAt : 0);
+      try {
+        sessionStorage.setItem(PUBLISH_KEY_STORAGE, resetKey.trim());
+      } catch {
+        /* sem sessionStorage a chave terá de ser inserida em Definições */
+      }
+    } catch (error) {
+      setResetErr(
+        error instanceof Error && error.message !== "Failed to fetch"
+          ? error.message
+          : "Sem ligação ao servidor.",
+      );
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const confirmReset = async () => {
+    if (newPw.length < MIN_PASSWORD_LENGTH) {
+      setResetErr(`Usa pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      return;
+    }
+    if (newPw !== newPw2) {
+      setResetErr("As palavras-passe não coincidem.");
+      return;
+    }
+    setResetBusy(true);
+    setResetErr("");
+    try {
+      const res = await fetch("/api/password-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: resetToken }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok?: boolean; error?: string }
+        | null;
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Token inválido ou expirado.");
+      }
+      await setPassword(newPw);
+      closeReset();
+    } catch (error) {
+      setResetErr(
+        error instanceof Error && error.message !== "Failed to fetch"
+          ? error.message
+          : "Sem ligação ao servidor.",
+      );
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -154,6 +245,145 @@ function Login() {
         >
           {hasPassword ? "Entrar" : "Criar palavra-passe"}
         </button>
+
+        {hasPassword && !resetOpen && (
+          <div className="mt-4 border-t border-white/10 pt-4">
+            <button
+              type="button"
+              onClick={() => {
+                setResetOpen(true);
+                setResetErr("");
+              }}
+              className="flex w-full items-center justify-center gap-2 text-[12.5px] text-zinc-400 transition-colors hover:text-white"
+            >
+              <KeyRound size={13} /> Repor palavra-passe
+            </button>
+            <p className="mt-2 text-center text-[11.5px] leading-relaxed text-zinc-500">
+              Esta palavra-passe protege este dispositivo e as alterações locais. A barreira
+              real de publicação é a chave <span className="text-zinc-400">ADMIN_API_KEY</span>.
+            </p>
+          </div>
+        )}
+
+        {hasPassword && resetOpen && (
+          <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-[13px] font-medium text-white">
+                <KeyRound size={14} /> Repor palavra-passe
+              </p>
+              <button
+                type="button"
+                onClick={closeReset}
+                aria-label="Cancelar reposição de palavra-passe"
+                className="rounded p-1 text-zinc-500 transition-colors hover:text-white"
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            {!resetToken ? (
+              <>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-zinc-400">
+                  Confirma que tens a chave de publicação. O servidor valida-a e devolve um
+                  token de uso único, válido 10 minutos.
+                </p>
+                <label
+                  htmlFor="reset-key"
+                  className="mt-3 block text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500"
+                >
+                  Chave ADMIN_API_KEY
+                </label>
+                <input
+                  id="reset-key"
+                  type="password"
+                  value={resetKey}
+                  autoComplete="off"
+                  onChange={(e) => setResetKey(e.target.value.trim())}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void requestReset();
+                    }
+                  }}
+                  placeholder="••••••••••••••••••••••••"
+                  className="mt-1.5 w-full rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5 text-[14px] text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-white/40"
+                />
+                <button
+                  type="button"
+                  onClick={() => void requestReset()}
+                  disabled={resetBusy || resetKey.trim().length < 32}
+                  className="mt-3 h-10 w-full rounded-lg bg-white text-[13px] font-medium text-zinc-900 transition-all hover:bg-zinc-100 active:scale-[0.98] disabled:opacity-40"
+                >
+                  {resetBusy ? "A validar…" : "Autorizar reposição"}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-zinc-400">
+                  Autorizado. Define a nova palavra-passe deste dispositivo.
+                </p>
+                <label
+                  htmlFor="reset-new"
+                  className="mt-3 block text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500"
+                >
+                  Nova palavra-passe
+                </label>
+                <input
+                  id="reset-new"
+                  type="password"
+                  value={newPw}
+                  autoComplete="new-password"
+                  onChange={(e) => setNewPw(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5 text-[14px] text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-white/40"
+                />
+                <label
+                  htmlFor="reset-new-2"
+                  className="mt-3 block text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500"
+                >
+                  Repetir palavra-passe
+                </label>
+                <input
+                  id="reset-new-2"
+                  type="password"
+                  value={newPw2}
+                  autoComplete="new-password"
+                  onChange={(e) => setNewPw2(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void confirmReset();
+                    }
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5 text-[14px] text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-white/40"
+                />
+                <button
+                  type="button"
+                  onClick={() => void confirmReset()}
+                  disabled={resetBusy || !newPw || !newPw2}
+                  className="mt-3 h-10 w-full rounded-lg bg-white text-[13px] font-medium text-zinc-900 transition-all hover:bg-zinc-100 active:scale-[0.98] disabled:opacity-40"
+                >
+                  {resetBusy ? "A guardar…" : "Guardar nova palavra-passe"}
+                </button>
+                {resetExp > 0 && (
+                  <p className="mt-2 text-[11px] text-zinc-500">
+                    Token válido até{" "}
+                    {new Intl.DateTimeFormat("pt-PT", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }).format(resetExp)}
+                    .
+                  </p>
+                )}
+              </>
+            )}
+
+            {resetErr && (
+              <p role="alert" className="mt-3 text-[12.5px] text-red-400">
+                {resetErr}
+              </p>
+            )}
+          </div>
+        )}
 
         <Link
           to="/"
