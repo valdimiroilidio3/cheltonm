@@ -142,6 +142,8 @@ interface Api {
   trafficStatus: TrafficStatus;
   trafficError: string;
   refreshTraffic: (days?: number) => Promise<void>;
+  leadsStatus: TrafficStatus;
+  refreshLeads: () => Promise<void>;
 }
 
 const Ctx = createContext<Api | null>(null);
@@ -159,6 +161,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   const [traffic, setTraffic] = useState<TrafficReport | null>(null);
   const [trafficStatus, setTrafficStatus] = useState<TrafficStatus>("idle");
   const [trafficError, setTrafficError] = useState("");
+  const [leadsStatus, setLeadsStatus] = useState<TrafficStatus>("idle");
   const trafficDays = useRef(7);
 
   /* Remove segredos legados guardados pelo painel em versões anteriores. */
@@ -505,10 +508,73 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     if (!authed) {
       setTraffic(null);
       setTrafficStatus("idle");
+      setLeadsStatus("idle");
       return;
     }
     void refreshTraffic(trafficDays.current);
   }, [authed, refreshTraffic]);
+
+  /* Contactos reais: os leads guardados no Neon entram na lista local do
+     painel sem marcar o conteúdo como “por publicar”. */
+  const refreshLeads = useCallback(async () => {
+    const adminKey = sessionStorage.getItem(PUBLISH_KEY_STORAGE)?.trim() || "";
+    if (!adminKey) {
+      setLeadsStatus("no-key");
+      return;
+    }
+
+    setLeadsStatus("loading");
+    try {
+      const res = await fetch(`/api/leads?limit=300&t=${Date.now()}`, {
+        headers: { "X-Admin-Key": adminKey },
+        cache: "no-store",
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok?: boolean; source?: string; leads?: Record<string, unknown>[] }
+        | null;
+
+      if (!res.ok || !data?.ok || data.source !== "database" || !Array.isArray(data.leads)) {
+        setLeadsStatus("unavailable");
+        return;
+      }
+
+      const remote: Lead[] = data.leads.map((row) => ({
+        id: String(row.id ?? ""),
+        createdAt: Date.parse(String(row.createdAt ?? "")) || Date.now(),
+        name: String(row.name ?? ""),
+        email: String(row.email ?? ""),
+        phone: String(row.phone ?? ""),
+        company: String(row.company ?? ""),
+        projectType: String(row.projectType ?? ""),
+        budget: String(row.budget ?? ""),
+        timeline: String(row.timeline ?? ""),
+        message: String(row.message ?? ""),
+        stage: "new",
+        read: false,
+        notes: [],
+        source: String(row.source ?? "site"),
+      }));
+
+      setContent((prev) => {
+        const known = new Set(prev.leads.map((lead) => lead.id));
+        const fresh = remote.filter((lead) => lead.id && !known.has(lead.id));
+        if (fresh.length === 0) return prev;
+        const next: Content = {
+          ...prev,
+          leads: [...fresh, ...prev.leads].sort((a, b) => b.createdAt - a.createdAt),
+        };
+        saveJson(KEY, next);
+        return next;
+      });
+      setLeadsStatus("ready");
+    } catch {
+      setLeadsStatus("unavailable");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authed) void refreshLeads();
+  }, [authed, refreshLeads]);
 
   useEffect(() => {
     if (!authed) return;
@@ -517,6 +583,14 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     }, 300_000);
     return () => window.clearInterval(timer);
   }, [authed, refreshTraffic]);
+
+  useEffect(() => {
+    if (!authed) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshLeads();
+    }, 120_000);
+    return () => window.clearInterval(timer);
+  }, [authed, refreshLeads]);
 
   const resetAll = useCallback(() => {
     localStorage.removeItem(KEY);
@@ -685,6 +759,8 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       trafficStatus,
       trafficError,
       refreshTraffic,
+      leadsStatus,
+      refreshLeads,
     }),
     [
       content, update, patchSite, saveProject, deleteProject, saveTestimonial,
@@ -692,6 +768,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       exportJson, importJson, authed, login, setPassword, logout, savedAt,
       hasUnsavedChanges, isSaving, saveToBackend, saveError, clearSaveError,
       lastSaveSource, traffic, trafficStatus, trafficError, refreshTraffic,
+      leadsStatus, refreshLeads,
     ],
   );
 

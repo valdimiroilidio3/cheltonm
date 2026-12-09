@@ -1,4 +1,4 @@
-import { CheckCheck, Copy, Download, Mail, MessageCircle, Plus, Trash2 } from "lucide-react";
+import { CheckCheck, Copy, Download, Mail, MessageCircle, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { cn } from "@/utils/cn";
@@ -44,7 +44,7 @@ function exportLeads(leads: Lead[]) {
 }
 
 export function LeadsPanel() {
-  const { content, update } = useCms();
+  const { content, update, leadsStatus, refreshLeads } = useCms();
   const [filter, setFilter] = useState<"all" | LeadStage>("all");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -75,11 +75,27 @@ export function LeadsPanel() {
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-zinc-900">Contactos</h1>
-          <p className="text-[13px] text-zinc-500">
-            {content.leads.length} contactos · {unread} por ler · guardados neste navegador
+          <p className="flex flex-wrap items-center gap-2 text-[13px] text-zinc-500">
+            <span>
+              {content.leads.length} contactos · {unread} por ler ·{" "}
+              {leadsStatus === "ready"
+                ? "sincronizados com o site"
+                : leadsStatus === "loading"
+                  ? "a sincronizar com o site…"
+                  : leadsStatus === "no-key"
+                    ? "chave em falta em Definições"
+                    : "guardados neste navegador"}
+            </span>
+            <Badge tone={leadsStatus === "ready" ? "green" : leadsStatus === "loading" ? "blue" : "amber"}>
+              {leadsStatus === "ready" ? "Neon" : leadsStatus === "loading" ? "A sincronizar" : "Local"}
+            </Badge>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Btn size="sm" disabled={leadsStatus === "loading"} onClick={() => void refreshLeads()}>
+            <RefreshCw size={14} className={cn(leadsStatus === "loading" && "animate-spin")} />
+            Sincronizar
+          </Btn>
           <Btn
             size="sm"
             disabled={unread === 0}

@@ -13,8 +13,15 @@ import {
   setCors,
   validLead,
 } from "./_security.js";
+import { hasDatabase, persistEvent, persistLead } from "./_db.js";
 
 type Delivery = { channel: string; ok: boolean };
+
+/** País enviado pela Vercel; nunca guardamos o IP. */
+function countryFrom(req: any) {
+  const raw = String(req?.headers?.["x-vercel-ip-country"] || "").toUpperCase();
+  return /^[A-Z]{2}$/.test(raw) ? raw : "";
+}
 
 export default async function handler(req: any, res: any) {
   res.setHeader("Cache-Control", "no-store");
@@ -178,12 +185,61 @@ export default async function handler(req: any, res: any) {
       );
     }
 
+    /* Neon é o armazenamento durável: o contacto fica no painel mesmo que
+       nenhum canal de notificação (Telegram/email/webhook) esteja configurado. */
+    if (hasDatabase()) {
+      deliveries.push(
+        (async () => {
+          try {
+            await persistLead({
+              id: leadId,
+              createdAt,
+              name: lead.name,
+              email: lead.email,
+              phone: lead.phone,
+              company: lead.company,
+              projectType: lead.projectType,
+              budget: lead.budget,
+              timeline: lead.timeline,
+              message: lead.message,
+              source: "site",
+              country: countryFrom(req),
+            });
+
+            /* Métrica anónima para o dashboard: nunca inclui dados pessoais. */
+            try {
+              await persistEvent({
+                id: randomUUID(),
+                name: "lead_created",
+                path: "/contacto",
+                label: lead.projectType || "contacto",
+                value: null,
+                unit: "",
+                sessionId: "",
+                timestamp: Date.now(),
+                viewport: "",
+                connection: "",
+                userAgent: String(req.headers?.["user-agent"] || "").slice(0, 180),
+                referrer: "direto",
+                country: countryFrom(req),
+                device: "",
+              });
+            } catch {
+              /* a métrica é best-effort; o contacto já está guardado */
+            }
+
+            return { channel: "database", ok: true };
+          } catch {
+            return { channel: "database", ok: false };
+          }
+        })(),
+      );
+    }
+
     if (deliveries.length === 0) {
       auditLog("lead_no_channel", { client: hashedClient(req) });
       return jsonError(res, 503, "O serviço de notificações está indisponível");
-    }
-
-    const results = await Promise.allSettled(deliveries);
+    }    const results = await Promise.allSettled(deliveries);
     const delivered = results
       .filter((item): item is PromiseFulfilledResult<Delivery> => item.status === "fulfilled")
       .map((item) => item.value)

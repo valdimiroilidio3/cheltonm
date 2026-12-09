@@ -25,6 +25,21 @@ export type StoredEvent = {
   device: string;
 };
 
+export type StoredLead = {
+  id: string;
+  createdAt: string;
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  projectType: string;
+  budget: string;
+  timeline: string;
+  message: string;
+  source: string;
+  country: string;
+};
+
 export type Breakdown = { label: string; value: number };
 
 export type TrafficReport = {
@@ -89,6 +104,22 @@ const SCHEMA = [
    )`,
   `CREATE INDEX IF NOT EXISTS analytics_events_ts_idx ON analytics_events (ts)`,
   `CREATE INDEX IF NOT EXISTS analytics_events_name_ts_idx ON analytics_events (name, ts)`,
+  `CREATE TABLE IF NOT EXISTS leads (
+     id text PRIMARY KEY,
+     created_at timestamptz NOT NULL,
+     name text NOT NULL,
+     email text NOT NULL,
+     phone text,
+     company text,
+     project_type text,
+     budget text,
+     timeline text,
+     message text NOT NULL,
+     source text,
+     country text,
+     received_at timestamptz NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS leads_created_at_idx ON leads (created_at DESC)`,
 ];
 
 function ensureSchema(): Promise<void> {
@@ -125,12 +156,54 @@ export async function persistEvent(event: StoredEvent) {
   return true;
 }
 
+/** Guarda um contacto do site. Lança erro para o chamador decidir o fallback. */
+export async function persistLead(lead: StoredLead) {
+  if (!hasDatabase()) return false;
+  await ensureSchema();
+  const sql = sqlClient();
+  await sql`
+    INSERT INTO leads
+      (id, created_at, name, email, phone, company, project_type, budget, timeline, message, source, country)
+    VALUES
+      (${lead.id}, ${lead.createdAt}, ${lead.name}, ${lead.email}, ${lead.phone || null},
+       ${lead.company || null}, ${lead.projectType || null}, ${lead.budget || null},
+       ${lead.timeline || null}, ${lead.message}, ${lead.source || null}, ${lead.country || null})
+    ON CONFLICT (id) DO NOTHING
+  `;
+  return true;
+}
+
+export async function queryLeads(limit = 200): Promise<StoredLead[]> {
+  const sql = sqlClient();
+  await ensureSchema();
+  const max = Math.min(500, Math.max(1, Math.round(limit)));
+  const rows = (await sql`
+    SELECT id, created_at, name, email, phone, company, project_type, budget, timeline, message, source, country
+    FROM leads
+    ORDER BY created_at DESC
+    LIMIT ${max}
+  `) as Record<string, unknown>[];
+
+  return rows.map((row) => ({
+    id: String(row.id ?? ""),
+    createdAt: new Date(String(row.created_at ?? Date.now())).toISOString(),
+    name: String(row.name ?? ""),
+    email: String(row.email ?? ""),
+    phone: String(row.phone ?? ""),
+    company: String(row.company ?? ""),
+    projectType: String(row.project_type ?? ""),
+    budget: String(row.budget ?? ""),
+    timeline: String(row.timeline ?? ""),
+    message: String(row.message ?? ""),
+    source: String(row.source ?? "site"),
+    country: String(row.country ?? ""),
+  }));
+}
+
 function num(value: unknown) {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
-}
-
-function optionalNum(value: unknown) {
+}function optionalNum(value: unknown) {
   if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;

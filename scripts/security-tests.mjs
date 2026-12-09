@@ -29,6 +29,7 @@ async function loadModules() {
         "api/_db.ts",
         "api/content.ts",
         "api/analytics.ts",
+        "api/leads.ts",
         "src/lib/safe-url.ts",
         "src/admin/storage.ts",
       ],
@@ -50,6 +51,7 @@ async function loadModules() {
       db: await load("api/_db"),
       content: await load("api/content"),
       analytics: await load("api/analytics"),
+      leads: await load("api/leads"),
       safeUrl: await load("src/lib/safe-url"),
       storage: await load("src/admin/storage"),
     };
@@ -107,7 +109,7 @@ function withEnv(values, fn) {
   }
 }
 
-const { dir, security, db, content, analytics, safeUrl, storage } = await loadModules();
+const { dir, security, db, content, analytics, leads, safeUrl, storage } = await loadModules();
 
 /* ------------------------------------------------------------------ */
 /* Sanitização de conteúdo                                             */
@@ -494,6 +496,29 @@ test("relatório de tráfego exige chave de administração válida", async () =
     async () => {
       const res = mockRes();
       await analytics.default(
+        { method: "GET", headers: { origin: "http://localhost:5174" }, query: {} },
+        res,
+      );
+      assert.equal(res.statusCode, 401);
+    },
+  );
+});
+
+test("lista de contactos exige chave de administração", async () => {
+  await withEnv({ NODE_ENV: "test", VERCEL: undefined, ADMIN_API_KEY: "" }, async () => {
+    const res = mockRes();
+    await leads.default(
+      { method: "GET", headers: { origin: "http://localhost:5174" }, query: {} },
+      res,
+    );
+    assert.equal(res.statusCode, 503);
+  });
+
+  await withEnv(
+    { NODE_ENV: "test", VERCEL: undefined, ADMIN_API_KEY: "a".repeat(64) },
+    async () => {
+      const res = mockRes();
+      await leads.default(
         { method: "GET", headers: { origin: "http://localhost:5174" }, query: {} },
         res,
       );
